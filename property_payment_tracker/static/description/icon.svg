@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14a3a8"/>
+      <stop offset="0.55" stop-color="#0e7c86"/>
+      <stop offset="1" stop-color="#14467a"/>
+    </linearGradient>
+    <linearGradient id="coin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd76a"/>
+      <stop offset="1" stop-color="#f0a92b"/>
+    </linearGradient>
+    <linearGradient id="house" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6f4f5"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#06303a" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- background -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <!-- soft highlight -->
+  <path d="M8 120 C 70 70, 170 60, 248 96 L248 64 C248 33 223 8 192 8 L64 8 C33 8 8 33 8 64 Z" fill="#ffffff" opacity="0.08"/>
+
+  <!-- house -->
+  <g filter="url(#shadow)">
+    <path d="M128 46 L210 112 C214 115 212 122 206 122 L192 122 L192 196 C192 202 187 206 182 206 L74 206 C69 206 64 202 64 196 L64 122 L50 122 C44 122 42 115 46 112 Z"
+          fill="url(#house)"/>
+    <!-- chimney -->
+    <rect x="166" y="62" width="16" height="34" rx="3" fill="url(#house)"/>
+  </g>
+  <!-- calendar / schedule strip inside the house -->
+  <g>
+    <rect x="86" y="126" width="84" height="58" rx="8" fill="#0e7c86" opacity="0.12"/>
+    <rect x="86" y="126" width="84" height="14" rx="7" fill="#0e7c86" opacity="0.85"/>
+    <circle cx="101" cy="155" r="5" fill="#0e7c86"/>
+    <circle cx="119" cy="155" r="5" fill="#0e7c86"/>
+    <circle cx="137" cy="155" r="5" fill="#0e7c86"/>
+    <circle cx="155" cy="155" r="5" fill="#0e7c86" opacity="0.35"/>
+    <circle cx="101" cy="172" r="5" fill="#0e7c86" opacity="0.35"/>
+    <circle cx="119" cy="172" r="5" fill="#0e7c86" opacity="0.35"/>
+  </g>
+
+  <!-- coin with check -->
+  <g filter="url(#shadow)">
+    <circle cx="186" cy="184" r="44" fill="url(#coin)"/>
+    <circle cx="186" cy="184" r="34" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4"/>
+    <path d="M166 185 L180 199 L207 170" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

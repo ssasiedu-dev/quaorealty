@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_ppt_dashboard" model="ir.actions.client">
+        <field name="name">Collections Dashboard</field>
+        <field name="tag">property_payment_tracker.dashboard</field>
+    </record>
+
+    <menuitem id="menu_ppt_root" name="Property Payments"
+              web_icon="property_payment_tracker,static/description/icon.png"
+              groups="property_payment_tracker.group_property_user" sequence="45"/>
+
+    <menuitem id="menu_ppt_dashboard" name="Dashboard" parent="menu_ppt_root" action="action_ppt_dashboard" sequence="1"/>
+
+    <menuitem id="menu_ppt_operations" name="Payments" parent="menu_ppt_root" sequence="10"/>
+    <menuitem id="menu_ppt_plans" name="Payment Plans" parent="menu_ppt_operations" action="action_property_payment_plan" sequence="1"/>
+    <menuitem id="menu_ppt_installments" name="Installments" parent="menu_ppt_operations" action="action_property_payment_schedule" sequence="2"/>
+    <menuitem id="menu_ppt_upcoming" name="Upcoming (30 days)" parent="menu_ppt_operations" action="action_property_payment_upcoming" sequence="3"/>
+    <menuitem id="menu_ppt_defaulters" name="Defaulters" parent="menu_ppt_operations" action="action_property_payment_plan_default" sequence="4"/>
+    <menuitem id="menu_ppt_payments" name="Payments Received" parent="menu_ppt_operations" action="action_property_payments" sequence="5"/>
+    <menuitem id="menu_ppt_calendar" name="Payment Calendar" parent="menu_ppt_operations" action="action_property_payment_calendar" sequence="6"/>
+
+    <menuitem id="menu_ppt_properties_root" name="Properties" parent="menu_ppt_root" sequence="20"/>
+    <menuitem id="menu_ppt_properties" name="Properties" parent="menu_ppt_properties_root" action="action_property_property" sequence="1"/>
+    <menuitem id="menu_ppt_projects" name="Projects / Estates" parent="menu_ppt_properties_root" action="action_property_project" sequence="2"/>
+    <menuitem id="menu_ppt_customers" name="Customers" parent="menu_ppt_properties_root" action="action_ppt_customers" sequence="3"/>
+
+    <menuitem id="menu_ppt_reporting" name="Reporting" parent="menu_ppt_root" sequence="30"/>
+    <menuitem id="menu_ppt_director_reports" name="Director Reports" parent="menu_ppt_reporting" action="action_property_monthly_report" sequence="1"/>
+    <menuitem id="menu_ppt_analysis" name="Collections Analysis" parent="menu_ppt_reporting" action="action_property_payment_analysis" sequence="2"/>
+
+    <menuitem id="menu_ppt_config" name="Configuration" parent="menu_ppt_root" sequence="90"
+              groups="property_payment_tracker.group_property_manager"/>
+    <menuitem id="menu_ppt_settings" name="Settings" parent="menu_ppt_config" action="action_ppt_config_settings" sequence="1"
+              groups="base.group_system"/>
+    <menuitem id="menu_ppt_types" name="Property Types" parent="menu_ppt_config" action="action_property_type" sequence="2"/>
+</odoo>

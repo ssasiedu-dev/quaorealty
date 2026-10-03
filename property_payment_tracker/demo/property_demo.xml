@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Projects -->
+    <record id="demo_project_palm" model="property.project">
+        <field name="name">Palm Gardens Estate</field>
+        <field name="code">PGE</field>
+        <field name="location">Takoradi, Western Region</field>
+        <field name="color">10</field>
+    </record>
+    <record id="demo_project_harbour" model="property.project">
+        <field name="name">Harbour View Apartments</field>
+        <field name="code">HVA</field>
+        <field name="location">Sekondi, Western Region</field>
+        <field name="color">4</field>
+    </record>
+
+    <!-- Customers -->
+    <record id="demo_partner_ama" model="res.partner">
+        <field name="name">Ama Mensah</field>
+        <field name="email">ama.mensah@example.com</field>
+        <field name="phone">+233 24 555 0101</field>
+        <field name="city">Takoradi</field>
+        <field name="customer_rank">1</field>
+    </record>
+    <record id="demo_partner_kwame" model="res.partner">
+        <field name="name">Kwame Boateng</field>
+        <field name="email">kwame.boateng@example.com</field>
+        <field name="phone">+233 20 555 0102</field>
+        <field name="city">Accra</field>
+        <field name="customer_rank">1</field>
+    </record>
+    <record id="demo_partner_efua" model="res.partner">
+        <field name="name">Efua Owusu</field>
+        <field name="email">efua.owusu@example.com</field>
+        <field name="phone">+233 27 555 0103</field>
+        <field name="city">Cape Coast</field>
+        <field name="customer_rank">1</field>
+    </record>
+    <record id="demo_partner_kofi" model="res.partner">
+        <field name="name">Kofi Asante</field>
+        <field name="email">kofi.asante@example.com</field>
+        <field name="phone">+233 24 555 0104</field>
+        <field name="city">Kumasi</field>
+        <field name="customer_rank">1</field>
+    </record>
+    <record id="demo_partner_abena" model="res.partner">
+        <field name="name">Abena Darko</field>
+        <field name="email">abena.darko@example.com</field>
+        <field name="phone">+233 55 555 0105</field>
+        <field name="city">Takoradi</field>
+        <field name="customer_rank">1</field>
+    </record>
+    <record id="demo_partner_yaw" model="res.partner">
+        <field name="name">Yaw Ofori</field>
+        <field name="email">yaw.ofori@example.com</field>
+        <field name="phone">+233 26 555 0106</field>
+        <field name="city">Tema</field>
+        <field name="customer_rank">1</field>
+    </record>
+
+    <!-- Properties -->
+    <record id="demo_prop_pg1" model="property.property">
+        <field name="name">Villa 1</field>
+        <field name="project_id" ref="demo_project_palm"/>
+        <field name="type_id" ref="property_type_house"/>
+        <field name="selling_price">950000</field>
+        <field name="size">320</field>
+        <field name="bedrooms">4</field>
+        <field name="bathrooms">4</field>
+        <field name="address">Palm Gardens, Plot A1</field>
+        <field name="partner_id" ref="demo_partner_ama"/>
+        <field name="state">reserved</field>
+    </record>
+    <record id="demo_prop_pg2" model="property.property">
+        <field name="name">Villa 2</field>
+        <field name="project_id" ref="demo_project_palm"/>
+        <field name="type_id" ref="property_type_house"/>
+        <field name="selling_price">950000</field>
+        <field name="size">320</field>
+        <field name="bedrooms">4</field>
+        <field name="bathrooms">4</field>
+        <field name="address">Palm Gardens, Plot A2</field>
+        <field name="partner_id" ref="demo_partner_yaw"/>
+        <field name="state">reserved</field>
+    </record>
+    <record id="demo_prop_pg3" model="property.property">
+        <field name="name">Townhouse 3</field>
+        <field name="project_id" ref="demo_project_palm"/>
+        <field name="type_id" ref="property_type_townhouse"/>
+        <field name="selling_price">620000</field>
+        <field name="size">210</field>
+        <field name="bedrooms">3</field>
+        <field name="bathrooms">3</field>
+        <field name="address">Palm Gardens, Row B</field>
+        <field name="partner_id" ref="demo_partner_kofi"/>
+        <field name="state">reserved</field>
+    </record>
+    <record id="demo_prop_pg_plot" model="property.property">
+        <field name="name">Plot 14</field>
+        <field name="project_id" ref="demo_project_palm"/>
+        <field name="type_id" ref="property_type_land"/>
+        <field name="selling_price">180000</field>
+        <field name="size">1</field>
+        <field name="size_uom">plot</field>
+        <field name="address">Palm Gardens, Extension</field>
+        <field name="partner_id" ref="demo_partner_efua"/>
+        <field name="state">reserved</field>
+    </record>
+    <record id="demo_prop_hv2b" model="property.property">
+        <field name="name">Apartment 2B</field>
+        <field name="project_id" ref="demo_project_harbour"/>
+        <field name="type_id" ref="property_type_apartment"/>
+        <field name="selling_price">450000</field>
+        <field name="size">120</field>
+        <field name="bedrooms">2</field>
+        <field name="bathrooms">2</field>
+        <field name="address">Harbour View, Block B, 2nd floor</field>
+        <field name="partner_id" ref="demo_partner_kwame"/>
+        <field name="state">reserved</field>
+    </record>
+    <record id="demo_prop_hv4a" model="property.property">
+        <field name="name">Apartment 4A</field>
+        <field name="project_id" ref="demo_project_harbour"/>
+        <field name="type_id" ref="property_type_apartment"/>
+        <field name="selling_price">520000</field>
+        <field name="size">135</field>
+        <field name="bedrooms">3</field>
+        <field name="bathrooms">2</field>
+        <field name="address">Harbour View, Block A, 4th floor</field>
+        <field name="partner_id" ref="demo_partner_abena"/>
+        <field name="state">reserved</field>
+    </record>
+    <record id="demo_prop_hv6c" model="property.property">
+        <field name="name">Penthouse 6C</field>
+        <field name="project_id" ref="demo_project_harbour"/>
+        <field name="type_id" ref="property_type_apartment"/>
+        <field name="selling_price">880000</field>
+        <field name="size">210</field>
+        <field name="bedrooms">4</field>
+        <field name="bathrooms">3</field>
+        <field name="address">Harbour View, Block C, top floor</field>
+    </record>
+    <record id="demo_prop_hv_shop" model="property.property">
+        <field name="name">Shop 1</field>
+        <field name="project_id" ref="demo_project_harbour"/>
+        <field name="type_id" ref="property_type_commercial"/>
+        <field name="selling_price">300000</field>
+        <field name="size">60</field>
+        <field name="address">Harbour View, Ground floor</field>
+    </record>
+
+    <!-- Payment plans + payments (dates relative to today) -->
+    <function model="property.payment.plan" name="_ppt_demo_setup"/>
+</odoo>

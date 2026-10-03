@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_property_payment_plan_form" model="ir.ui.view">
+        <field name="name">property.payment.plan.form</field>
+        <field name="model">property.payment.plan</field>
+        <field name="arch" type="xml">
+            <form string="Payment Plan" class="o_ppt_plan_form">
+                <header>
+                    <button name="action_open_generate_schedule" type="object" string="Generate Installments"
+                            class="btn-secondary" icon="fa-magic" invisible="state not in ('draft', 'running')"/>
+                    <button name="action_confirm" type="object" string="Confirm Plan" class="btn-primary"
+                            invisible="state != 'draft'" groups="property_payment_tracker.group_property_manager"/>
+                    <button name="action_register_payment" type="object" string="Record Payment" class="btn-primary"
+                            icon="fa-money" invisible="state != 'running'" groups="property_payment_tracker.group_property_manager"/>
+                    <button name="action_send_statement" type="object" string="Send Statement" icon="fa-envelope"
+                            invisible="state not in ('running', 'completed')"/>
+                    <button name="action_send_reminder" type="object" string="Send Reminder" icon="fa-bell"
+                            invisible="state != 'running'"/>
+                    <button name="action_send_plan" type="object" string="Send Plan to Customer" icon="fa-paper-plane"
+                            invisible="state not in ('draft', 'running')"/>
+                    <button name="action_create_invoice" type="object" string="Create Invoice"
+                            invisible="state not in ('running', 'completed') or invoice_id"
+                            groups="property_payment_tracker.group_property_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('cancel', 'completed')"
+                            groups="property_payment_tracker.group_property_manager"
+                            confirm="Cancel this payment plan? The customer invoice (if any) will be cancelled."/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'cancel'"
+                            groups="property_payment_tracker.group_property_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,completed"/>
+                </header>
+                <div class="alert alert-danger mb-0 d-flex align-items-center gap-2" role="alert"
+                     invisible="payment_status != 'default' or state != 'running'">
+                    <i class="fa fa-exclamation-triangle" title="Default"/>
+                    <span>This customer is in <b>default</b>:
+                        <field name="amount_default" class="fw-bold" nolabel="1"/> overdue for
+                        <field name="days_in_default" nolabel="1" class="fw-bold"/> days.</span>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not amount_unscheduled or state in ('cancel', 'completed')">
+                    <i class="fa fa-info-circle" title="Schedule"/>
+                    The schedule does not add up to the contract amount yet:
+                    <field name="amount_unscheduled" nolabel="1" class="fw-bold"/> still to schedule.
+                    Use <b>Generate Installments</b> or add lines below.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_payments" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="payment_count == 0">
+                            <field name="payment_count" widget="statinfo" string="Payments"/>
+                        </button>
+                        <button name="action_view_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="not invoice_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Invoice</span></div>
+                        </button>
+                        <button name="action_view_property" type="object" class="oe_stat_button" icon="fa-home"
+                                invisible="not property_id">
+                            <div class="o_stat_info"><span class="o_stat_text">Property</span></div>
+                        </button>
+                        <button name="action_print_statement" type="object" class="oe_stat_button" icon="fa-file-pdf-o"
+                                invisible="state == 'draft'">
+                            <div class="o_stat_info"><span class="o_stat_text">Statement</span></div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Fully Paid" bg_color="text-bg-success" invisible="state != 'completed'"/>
+                    <widget name="web_ribbon" title="Default" bg_color="text-bg-danger" invisible="payment_status != 'default' or state != 'running'"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-secondary" invisible="state != 'cancel'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <field name="payment_status" widget="badge" invisible="state == 'draft'"
+                               decoration-success="payment_status == 'paid'"
+                               decoration-warning="payment_status == 'partially_paid'"
+                               decoration-info="payment_status == 'upcoming'"
+                               decoration-danger="payment_status == 'default'"/>
+                    </div>
+                    <div class="o_ppt_cards" invisible="state == 'draft'">
+                        <div class="o_ppt_card">
+                            <span class="o_ppt_card_label">Contract</span>
+                            <field name="contract_amount" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_paid">
+                            <span class="o_ppt_card_label">Paid to date</span>
+                            <field name="amount_paid" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_out">
+                            <span class="o_ppt_card_label">Outstanding</span>
+                            <field name="amount_outstanding" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_default">
+                            <span class="o_ppt_card_label">In default</span>
+                            <field name="amount_default" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_next">
+                            <span class="o_ppt_card_label">Next due</span>
+                            <field name="next_due_amount" class="o_ppt_card_value" nolabel="1"/>
+                            <field name="next_due_date" class="o_ppt_card_sub" nolabel="1"/>
+                        </div>
+                    </div>
+                    <div class="mb-3" invisible="state == 'draft'">
+                        <field name="payment_progress" widget="progressbar" nolabel="1"/>
+                    </div>
+                    <group>
+                        <group string="Customer &amp; Property">
+                            <field name="partner_id" widget="res_partner_many2one" readonly="state != 'draft'"
+                                   context="{'res_partner_search_mode': 'customer', 'show_vat': True}"/>
+                            <field name="partner_phone" widget="phone" readonly="1" invisible="not partner_phone"/>
+                            <field name="partner_email" widget="email" readonly="1" invisible="not partner_email"/>
+                            <field name="property_id" readonly="state != 'draft'"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="project_id" invisible="not project_id"/>
+                            <field name="property_type_id" invisible="not property_type_id"/>
+                        </group>
+                        <group string="Agreement">
+                            <field name="date_agreement" readonly="state != 'draft'"/>
+                            <field name="sales_manager_id" widget="many2one_avatar_user"/>
+                            <field name="selling_price" readonly="state != 'draft'"/>
+                            <field name="discount_amount" readonly="state != 'draft'"/>
+                            <field name="contract_amount" class="fw-bold"/>
+                            <field name="invoice_id" invisible="not invoice_id"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Payment Schedule" name="schedule">
+                            <field name="line_ids" readonly="state in ('cancel', 'completed')"
+                                   context="{'default_plan_id': id}">
+                                <list editable="bottom" decoration-danger="status == 'default'"
+                                      decoration-success="status == 'paid'" decoration-muted="status == 'paid'"
+                                      default_order="due_date, sequence">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="due_date"/>
+                                    <field name="period_label" string="Period" readonly="1"/>
+                                    <field name="description" placeholder="e.g. Deposit, 2nd installment" optional="show"/>
+                                    <field name="amount" sum="Total agreed"/>
+                                    <field name="amount_paid" sum="Total paid" readonly="1"/>
+                                    <field name="amount_residual" sum="Total balance" readonly="1"/>
+                                    <field name="date_fully_paid" optional="show" readonly="1"/>
+                                    <field name="status" widget="badge" readonly="1"
+                                           decoration-success="status == 'paid'"
+                                           decoration-warning="status == 'partially_paid'"
+                                           decoration-info="status == 'upcoming'"
+                                           decoration-danger="status == 'default'"/>
+                                    <field name="last_reminder_date" optional="hide" readonly="1"/>
+                                    <field name="note" optional="hide"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <button name="action_register_payment" type="object" string="Pay" icon="fa-money"
+                                            class="btn-link text-success"
+                                            invisible="status == 'paid' or parent.state != 'running' or not id"
+                                            groups="property_payment_tracker.group_property_manager"/>
+                                </list>
+                            </field>
+                            <div class="text-muted small mt-2">
+                                <i class="fa fa-lightbulb-o" title="Tip"/>
+                                Dates and amounts are free: agree any period with the customer (e.g. Jun 2025, then Aug 2025).
+                                Money received is applied to the oldest unpaid installment first.
+                            </div>
+                        </page>
+                        <page string="Payments Received" name="payments" invisible="state == 'draft'">
+                            <field name="payment_ids" readonly="1">
+                                <list create="0" decoration-muted="state in ('canceled', 'rejected')">
+                                    <field name="date"/>
+                                    <field name="ppt_receipt_number" string="Receipt No."/>
+                                    <field name="name" string="Accounting Ref." optional="show"/>
+                                    <field name="journal_id"/>
+                                    <field name="payment_method_line_id"/>
+                                    <field name="payment_reference" optional="show"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'paid'"
+                                           decoration-info="state == 'in_process'" decoration-muted="state == 'canceled'"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <button name="action_ppt_print_receipt" type="object" string="Receipt" icon="fa-print" class="btn-link"/>
+                                    <button name="action_ppt_send_receipt" type="object" string="Email" icon="fa-envelope" class="btn-link"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Terms &amp; Agreement" name="terms">
+                            <group>
+                                <field name="agreement_attachment" filename="agreement_filename"/>
+                                <field name="agreement_filename" invisible="1"/>
+                            </group>
+                            <field name="note" placeholder="Special conditions agreed with the customer..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_property_payment_plan_list" model="ir.ui.view">
+        <field name="name">property.payment.plan.list</field>
+        <field name="model">property.payment.plan</field>
+        <field name="arch" type="xml">
+            <list string="Payment Plans" decoration-danger="payment_status == 'default' and state == 'running'"
+                  decoration-muted="state == 'cancel'" sample="1">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="property_id"/>
+                <field name="project_id" optional="hide"/>
+                <field name="sales_manager_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="date_agreement" optional="hide"/>
+                <field name="contract_amount" sum="Total"/>
+                <field name="amount_paid" sum="Total"/>
+                <field name="amount_outstanding" sum="Total"/>
+                <field name="amount_default" sum="Total" decoration-danger="amount_default &gt; 0"/>
+                <field name="payment_progress" widget="progressbar" optional="show"/>
+                <field name="next_due_date" optional="show"/>
+                <field name="next_due_amount" optional="hide"/>
+                <field name="last_payment_date" optional="hide"/>
+                <field name="payment_status" widget="badge"
+                       decoration-success="payment_status == 'paid'"
+                       decoration-warning="payment_status == 'partially_paid'"
+                       decoration-info="payment_status == 'upcoming'"
+                       decoration-danger="payment_status == 'default'"/>
+                <field name="state" widget="badge" optional="hide"
+                       decoration-success="state == 'completed'" decoration-info="state == 'running'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_property_payment_plan_kanban" model="ir.ui.view">
+        <field name="name">property.payment.plan.kanban</field>
+        <field name="model">property.payment.plan</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" default_group_by="payment_status" class="o_ppt_plan_kanban" quick_create="false"
+                    group_create="false" group_delete="false" group_edit="false" records_draggable="false">
+                <field name="currency_id"/>
+                <field name="state"/>
+                <progressbar field="state" colors='{"running": "info", "completed": "success", "draft": "muted"}'
+                             sum_field="amount_outstanding"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="partner_id" class="fw-bold fs-5"/>
+                            <field name="name" class="text-muted small"/>
+                        </div>
+                        <div class="text-muted"><i class="fa fa-home" title="Property"/> <field name="property_id"/></div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <span class="small text-muted">Paid</span>
+                            <field name="amount_paid" widget="monetary" class="fw-bold"/>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="small text-muted">Outstanding</span>
+                            <field name="amount_outstanding" widget="monetary"/>
+                        </div>
+                        <div class="d-flex justify-content-between" t-if="record.amount_default.raw_value">
+                            <span class="small text-danger">In default</span>
+                            <field name="amount_default" widget="monetary" class="text-danger fw-bold"/>
+                        </div>
+                        <field name="payment_progress" widget="progressbar" class="mt-1"/>
+                        <footer class="pt-1">
+                            <div class="small text-muted" t-if="record.next_due_date.raw_value">
+                                <i class="fa fa-calendar" title="Next due"/> <field name="next_due_date"/>
+                            </div>
+                            <div class="d-flex ms-auto align-items-center gap-1">
+                                <field name="activity_ids" widget="kanban_activity"/>
+                                <field name="sales_manager_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_property_payment_plan_search" model="ir.ui.view">
+        <field name="name">property.payment.plan.search</field>
+        <field name="model">property.payment.plan</field>
+        <field name="arch" type="xml">
+            <search string="Payment Plans">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="property_id"/>
+                <field name="project_id"/>
+                <field name="sales_manager_id"/>
+                <filter name="my_plans" string="My Plans" domain="[('sales_manager_id', '=', uid)]"/>
+                <separator/>
+                <filter name="running" string="Running" domain="[('state', '=', 'running')]"/>
+                <filter name="completed" string="Completed" domain="[('state', '=', 'completed')]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter name="status_default" string="Default" domain="[('payment_status', '=', 'default')]"/>
+                <filter name="status_partial" string="Partially Paid" domain="[('payment_status', '=', 'partially_paid')]"/>
+                <filter name="status_upcoming" string="Upcoming" domain="[('payment_status', '=', 'upcoming')]"/>
+                <filter name="status_paid" string="Paid" domain="[('payment_status', '=', 'paid')]"/>
+                <separator/>
+                <filter name="due_now" string="Has amount due" domain="[('amount_due', '&gt;', 0)]"/>
+                <filter name="agreement_date" string="Agreement Date" date="date_agreement"/>
+                <group>
+                    <filter name="group_status" string="Payment Status" context="{'group_by': 'payment_status'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_manager" string="Sales Manager" context="{'group_by': 'sales_manager_id'}"/>
+                    <filter name="group_state" string="Plan State" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_property_payment_plan_pivot" model="ir.ui.view">
+        <field name="name">property.payment.plan.pivot</field>
+        <field name="model">property.payment.plan</field>
+        <field name="arch" type="xml">
+            <pivot string="Payment Plans Analysis" sample="1">
+                <field name="project_id" type="row"/>
+                <field name="payment_status" type="col"/>
+                <field name="contract_amount" type="measure"/>
+                <field name="amount_paid" type="measure"/>
+                <field name="amount_outstanding" type="measure"/>
+                <field name="amount_default" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_property_payment_plan_graph" model="ir.ui.view">
+        <field name="name">property.payment.plan.graph</field>
+        <field name="model">property.payment.plan</field>
+        <field name="arch" type="xml">
+            <graph string="Collections" type="bar" stacked="1" sample="1">
+                <field name="project_id"/>
+                <field name="amount_paid" type="measure"/>
+                <field name="amount_outstanding" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_property_payment_plan" model="ir.actions.act_window">
+        <field name="name">Payment Plans</field>
+        <field name="res_model">property.payment.plan</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,activity</field>
+        <field name="context">{'search_default_running': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first payment plan</p>
+            <p>Pick the customer and the property assigned to them, then record the payment schedule you agreed:
+                any dates, any amounts.</p>
+        </field>
+    </record>
+
+    <record id="action_property_payment_plan_default" model="ir.actions.act_window">
+        <field name="name">Defaulters</field>
+        <field name="res_model">property.payment.plan</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('state', '=', 'running'), ('payment_status', '=', 'default')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No defaulters!</p>
+            <p>Every running plan is up to date.</p>
+        </field>
+    </record>
+
+    <!-- Mass actions from the list -->
+    <record id="action_server_ppt_send_statements" model="ir.actions.server">
+        <field name="name">Send Statements</field>
+        <field name="model_id" ref="model_property_payment_plan"/>
+        <field name="binding_model_id" ref="model_property_payment_plan"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_send_statement()</field>
+    </record>
+    <record id="action_server_ppt_send_reminders" model="ir.actions.server">
+        <field name="name">Send Payment Reminders</field>
+        <field name="model_id" ref="model_property_payment_plan"/>
+        <field name="binding_model_id" ref="model_property_payment_plan"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_send_reminder()</field>
+    </record>
+</odoo>

@@ -1,0 +1,224 @@
+// Property Payment Tracker - backend styles
+$ppt-primary: #0e7c86;
+$ppt-dark: #14467a;
+$ppt-paid: #157347;
+$ppt-partial: #d39b2a;
+$ppt-upcoming: #3949ab;
+$ppt-default: #b42318;
+
+// ---------- Summary cards used in forms ----------
+.o_ppt_cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 6px 0 12px 0;
+
+    .o_ppt_card {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--o-view-background-color, #fff);
+        border: 1px solid var(--border-color, #e5e7eb);
+        border-left: 4px solid $ppt-primary;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+        min-width: 0;
+    }
+    .o_ppt_card_label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: var(--text-muted, #6b7280);
+    }
+    .o_ppt_card_value, .o_ppt_card_value span {
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+    .o_ppt_card_sub { font-size: 12px; color: var(--text-muted, #6b7280); }
+    .o_ppt_card_paid { border-left-color: $ppt-paid; .o_ppt_card_value { color: $ppt-paid; } }
+    .o_ppt_card_out { border-left-color: $ppt-upcoming; }
+    .o_ppt_card_default { border-left-color: $ppt-default; .o_ppt_card_value { color: $ppt-default; } }
+    .o_ppt_card_next { border-left-color: $ppt-partial; }
+
+    &.o_ppt_cards_compact {
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        margin: 0;
+        .o_ppt_card_value, .o_ppt_card_value span { font-size: 1.05rem; }
+    }
+}
+
+.o_ppt_partner_box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba($ppt-primary, .05);
+    border: 1px solid rgba($ppt-primary, .18);
+    h5 { color: $ppt-dark; }
+}
+
+.o_ppt_register_head {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 2fr;
+    gap: 16px;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba($ppt-primary, .06);
+    @media (max-width: 768px) { grid-template-columns: 1fr; }
+}
+
+// ---------- Dashboard ----------
+.o_ppt_dashboard {
+    background: var(--o-webclient-background-color, #f5f6f8);
+
+    .o_ppt_dash_inner { padding: 20px 24px 40px; max-width: 1600px; margin: 0 auto; }
+
+    .o_ppt_dash_header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+        h2 { font-weight: 700; color: var(--body-color); }
+    }
+    .o_ppt_dash_logo { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+
+    .o_ppt_kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+    .o_ppt_kpi {
+        position: relative;
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: var(--o-view-background-color, #fff);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+        cursor: pointer;
+        transition: transform .12s ease, box-shadow .12s ease;
+        border-top: 4px solid $ppt-primary;
+        &:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, .1); }
+        .o_ppt_kpi_icon {
+            position: absolute;
+            right: 14px;
+            top: 14px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba($ppt-primary, .12);
+            color: $ppt-primary;
+            font-size: 1.1rem;
+        }
+        .o_ppt_kpi_label { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted, #6b7280); }
+        .o_ppt_kpi_value { font-size: 1.55rem; font-weight: 800; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .o_ppt_kpi_sub { font-size: 12px; color: var(--text-muted, #6b7280); margin-top: 4px; }
+        &.o_ppt_kpi_paid { border-top-color: $ppt-paid; .o_ppt_kpi_icon { background: rgba($ppt-paid, .12); color: $ppt-paid; } .o_ppt_kpi_value { color: $ppt-paid; } }
+        &.o_ppt_kpi_out { border-top-color: $ppt-upcoming; .o_ppt_kpi_icon { background: rgba($ppt-upcoming, .12); color: $ppt-upcoming; } }
+        &.o_ppt_kpi_default { border-top-color: $ppt-default; .o_ppt_kpi_icon { background: rgba($ppt-default, .12); color: $ppt-default; } .o_ppt_kpi_value { color: $ppt-default; } }
+        &.o_ppt_kpi_month { border-top-color: $ppt-partial; .o_ppt_kpi_icon { background: rgba($ppt-partial, .15); color: darken($ppt-partial, 10%); } }
+    }
+
+    .o_ppt_panel {
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: var(--o-view-background-color, #fff);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+    }
+    .o_ppt_panel_head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        h5 { margin: 0; font-weight: 700; }
+    }
+    .o_ppt_legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-muted, #6b7280); span { display: flex; align-items: center; gap: 6px; } }
+    .o_ppt_dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+    .o_ppt_dot_sched { background: rgba($ppt-upcoming, .35); }
+    .o_ppt_dot_coll { background: $ppt-primary; }
+
+    .o_ppt_chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 240px;
+        padding-top: 8px;
+    }
+    .o_ppt_chart_col {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        min-width: 0;
+        &.is-current .o_ppt_chart_label { font-weight: 700; color: $ppt-primary; }
+        &.is-current .o_ppt_chart_bars { background: rgba($ppt-primary, .06); border-radius: 6px; }
+        &.is-future .o_ppt_bar_sched { background: repeating-linear-gradient(45deg, rgba($ppt-upcoming, .35), rgba($ppt-upcoming, .35) 4px, rgba($ppt-upcoming, .18) 4px, rgba($ppt-upcoming, .18) 8px); }
+    }
+    .o_ppt_chart_bars {
+        flex: 1 1 auto;
+        width: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 3px;
+        padding: 0 2px;
+    }
+    .o_ppt_bar {
+        width: 40%;
+        max-width: 22px;
+        border-radius: 5px 5px 0 0;
+        min-height: 2px;
+        transition: height .4s ease;
+    }
+    .o_ppt_bar_sched { background: rgba($ppt-upcoming, .35); }
+    .o_ppt_bar_coll { background: linear-gradient(180deg, lighten($ppt-primary, 10%), $ppt-primary); }
+    .o_ppt_chart_val { font-size: 10px; color: var(--text-muted, #6b7280); margin-top: 4px; }
+    .o_ppt_chart_label { font-size: 11px; color: var(--text-muted, #6b7280); white-space: nowrap; }
+
+    .o_ppt_donut {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+    }
+    .o_ppt_donut_hole {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: var(--o-view-background-color, #fff);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .o_ppt_status_row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        &:hover { background: rgba(0, 0, 0, .04); }
+    }
+
+    .o_ppt_table tbody tr { cursor: pointer; }
+    .o_ppt_empty { text-align: center; color: var(--text-muted, #6b7280); padding: 24px 0; i { margin-bottom: 6px; } }
+
+    .o_ppt_recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+    .o_ppt_recent_item {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color, #e5e7eb);
+        cursor: pointer;
+        &:hover { border-color: $ppt-primary; }
+    }
+    .o_ppt_recent_amount { font-size: 1.15rem; font-weight: 800; color: $ppt-paid; }
+}

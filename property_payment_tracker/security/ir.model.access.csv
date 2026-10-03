@@ -1,0 +1,19 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_property_project_user,property.project user,model_property_project,group_property_user,1,0,0,0
+access_property_project_manager,property.project manager,model_property_project,group_property_manager,1,1,1,1
+access_property_type_user,property.type user,model_property_type,group_property_user,1,0,0,0
+access_property_type_manager,property.type manager,model_property_type,group_property_manager,1,1,1,1
+access_property_property_user,property.property user,model_property_property,group_property_user,1,1,1,0
+access_property_property_manager,property.property manager,model_property_property,group_property_manager,1,1,1,1
+access_property_plan_user,property.payment.plan user,model_property_payment_plan,group_property_user,1,1,1,0
+access_property_plan_manager,property.payment.plan manager,model_property_payment_plan,group_property_manager,1,1,1,1
+access_property_schedule_user,property.payment.schedule user,model_property_payment_schedule,group_property_user,1,1,1,1
+access_property_monthly_report_user,property.monthly.report user,model_property_monthly_report,group_property_user,1,0,0,0
+access_property_monthly_report_manager,property.monthly.report manager,model_property_monthly_report,group_property_manager,1,1,1,1
+access_property_payment_register,property.payment.register,model_property_payment_register,group_property_manager,1,1,1,0
+access_property_schedule_generate,property.schedule.generate,model_property_schedule_generate,group_property_user,1,1,1,0
+access_property_plan_portal,property.payment.plan portal,model_property_payment_plan,base.group_portal,1,0,0,0
+access_property_schedule_portal,property.payment.schedule portal,model_property_payment_schedule,base.group_portal,1,0,0,0
+access_property_property_portal,property.property portal,model_property_property,base.group_portal,1,0,0,0
+access_property_project_portal,property.project portal,model_property_project,base.group_portal,1,0,0,0
+access_property_type_portal,property.type portal,model_property_type,base.group_portal,1,0,0,0

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_ppt_plan_document">
+        <t t-call="web.external_layout">
+            <t t-set="plan" t-value="o.with_context(lang=lang)"/>
+            <div class="page ppt-report">
+                <table class="ppt-head-band">
+                    <tr>
+                        <td style="width: 55%;">
+                            <h2 class="ppt-title">PAYMENT PLAN AGREEMENT</h2>
+                            <div class="ppt-subtitle">Agreed payment schedule for the property below</div>
+                        </td>
+                        <td style="width: 45%; text-align: right;">
+                            <table class="ppt-refbox" style="margin-left: auto;">
+                                <tr><td class="lbl">Plan Ref.</td><td class="val" t-out="plan.name"/></tr>
+                                <tr><td class="lbl">Agreement Date</td><td class="val"><span t-field="plan.date_agreement"/></td></tr>
+                                <tr><td class="lbl">Status</td><td class="val"><span t-field="plan.state"/></td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="width: 50%; vertical-align: top; padding-right: 16px;">
+                            <div class="ppt-section-title">Customer</div>
+                            <strong t-out="plan.partner_id.name"/>
+                            <div t-field="plan.partner_id" class="ppt-muted" t-options="{'widget': 'contact', 'fields': ['address', 'phone', 'email'], 'no_marker': True}"/>
+                        </td>
+                        <td style="width: 50%; vertical-align: top;">
+                            <div class="ppt-section-title">Property</div>
+                            <table class="ppt-info">
+                                <tr><td class="lbl">Property</td><td><strong t-out="plan.property_id.display_name"/></td></tr>
+                                <tr t-if="plan.property_type_id"><td class="lbl">Type</td><td t-out="plan.property_type_id.name"/></tr>
+                                <tr t-if="plan.property_id.size"><td class="lbl">Size</td><td><t t-out="plan.property_id.size"/> <t t-out="dict(plan.property_id._fields['size_uom'].selection).get(plan.property_id.size_uom)"/></td></tr>
+                                <tr t-if="plan.property_id.address"><td class="lbl">Location</td><td t-out="plan.property_id.address"/></tr>
+                                <tr><td class="lbl">Selling Price</td><td><span t-out="plan.selling_price" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td></tr>
+                                <tr t-if="plan.discount_amount"><td class="lbl">Discount</td><td><span t-out="plan.discount_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td></tr>
+                                <tr><td class="lbl">Contract Amount</td><td><strong t-out="plan.contract_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="ppt-section-title">Agreed Payment Schedule</div>
+                <table class="ppt-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Period</th>
+                            <th>Due Date</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end">Cumulative</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="cumul" t-value="0"/>
+                        <tr t-foreach="plan.line_ids" t-as="line">
+                            <t t-set="cumul" t-value="cumul + line.amount"/>
+                            <td t-out="line_index + 1"/>
+                            <td><strong t-out="line.period_label"/></td>
+                            <td><span t-field="line.due_date"/></td>
+                            <td class="ppt-muted" t-out="line.description or ''"/>
+                            <td class="text-end"><span t-out="line.amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                            <td class="text-end ppt-muted"><span t-out="cumul" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4">Total</td>
+                            <td class="text-end"><span t-out="plan.amount_scheduled" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                            <td/>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <div t-if="not is_html_empty(plan.note)">
+                    <div class="ppt-section-title">Terms &amp; Notes</div>
+                    <div t-field="plan.note"/>
+                </div>
+
+                <table class="ppt-sign">
+                    <tr>
+                        <td><div style="height: 30px;"/><div class="line">Customer: <t t-out="plan.partner_id.name"/> - signature &amp; date</div></td>
+                        <td><div style="height: 30px;"/><div class="line">For <t t-out="plan.company_id.name"/>: <t t-out="plan.sales_manager_id.name or ''"/> - signature &amp; date</div></td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_ppt_plan">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.partner_id.lang or o.company_id.partner_id.lang"/>
+                <t t-call="property_payment_tracker.report_ppt_plan_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

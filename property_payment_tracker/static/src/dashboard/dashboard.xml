@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="property_payment_tracker.Dashboard">
+        <div class="o_action o_ppt_dashboard h-100 overflow-auto">
+            <div t-if="state.loading and !state.data" class="p-5 text-center text-muted">
+                <i class="fa fa-circle-o-notch fa-spin fa-2x"/>
+            </div>
+            <t t-if="state.data" t-set="d" t-value="state.data"/>
+            <div t-if="state.data" class="o_ppt_dash_inner">
+                <!-- Header -->
+                <div class="o_ppt_dash_header">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="/property_payment_tracker/static/description/icon.png" alt="logo" class="o_ppt_dash_logo"/>
+                        <div>
+                            <h2 class="mb-0">Collections Dashboard</h2>
+                            <div class="text-muted"><t t-esc="d.company"/> · <t t-esc="d.kpis.plans"/> active payment plans</div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-primary" t-on-click="newPlan"><i class="fa fa-plus me-1"/>New Payment Plan</button>
+                        <button class="btn btn-secondary" t-on-click="() => this.openXmlAction('property_payment_tracker.action_property_payment_calendar')">
+                            <i class="fa fa-calendar me-1"/>Calendar</button>
+                        <button class="btn btn-secondary" t-on-click="() => this.openXmlAction('property_payment_tracker.action_property_monthly_report')">
+                            <i class="fa fa-briefcase me-1"/>Director Reports</button>
+                        <button class="btn btn-light" t-on-click="() => this.load()" title="Refresh"><i class="fa fa-refresh"/></button>
+                    </div>
+                </div>
+
+                <!-- KPI cards -->
+                <div class="o_ppt_kpis">
+                    <div class="o_ppt_kpi" t-on-click="() => this.openPlans([['state', 'in', ['running', 'completed']]])">
+                        <div class="o_ppt_kpi_icon bg-primary-subtle text-primary"><i class="fa fa-file-text-o"/></div>
+                        <div class="o_ppt_kpi_label">Contract value</div>
+                        <div class="o_ppt_kpi_value" t-esc="fmt(d.kpis.contract)"/>
+                        <div class="o_ppt_kpi_sub"><t t-esc="d.kpis.plans"/> plans · <t t-esc="d.kpis.properties_available"/> properties available</div>
+                    </div>
+                    <div class="o_ppt_kpi o_ppt_kpi_paid" t-on-click="() => this.openXmlAction('property_payment_tracker.action_property_payments')">
+                        <div class="o_ppt_kpi_icon"><i class="fa fa-check-circle"/></div>
+                        <div class="o_ppt_kpi_label">Collected to date</div>
+                        <div class="o_ppt_kpi_value" t-esc="fmt(d.kpis.paid)"/>
+                        <div class="progress mt-2" style="height: 6px;">
+                            <div class="progress-bar bg-success" t-att-style="'width:' + d.kpis.collection_rate + '%'"/>
+                        </div>
+                        <div class="o_ppt_kpi_sub"><t t-esc="pct(d.kpis.collection_rate)"/> of contract value</div>
+                    </div>
+                    <div class="o_ppt_kpi o_ppt_kpi_out" t-on-click="() => this.openPlans([['state', '=', 'running']])">
+                        <div class="o_ppt_kpi_icon"><i class="fa fa-hourglass-half"/></div>
+                        <div class="o_ppt_kpi_label">Outstanding</div>
+                        <div class="o_ppt_kpi_value" t-esc="fmt(d.kpis.outstanding)"/>
+                        <div class="o_ppt_kpi_sub">Due now: <t t-esc="fmt(d.kpis.due)"/></div>
+                    </div>
+                    <div class="o_ppt_kpi o_ppt_kpi_default" t-on-click="() => this.openStatus('default')">
+                        <div class="o_ppt_kpi_icon"><i class="fa fa-exclamation-triangle"/></div>
+                        <div class="o_ppt_kpi_label">In default</div>
+                        <div class="o_ppt_kpi_value" t-esc="fmt(d.kpis.default)"/>
+                        <div class="o_ppt_kpi_sub"><t t-esc="d.status_counts.default"/> customer(s)</div>
+                    </div>
+                    <div class="o_ppt_kpi o_ppt_kpi_month" t-on-click="() => this.openXmlAction('property_payment_tracker.action_property_payment_upcoming')">
+                        <div class="o_ppt_kpi_icon"><i class="fa fa-calendar-check-o"/></div>
+                        <div class="o_ppt_kpi_label">This month</div>
+                        <div class="o_ppt_kpi_value" t-esc="fmt(d.kpis.collected_this_month)"/>
+                        <div class="o_ppt_kpi_sub">of <t t-esc="fmt(d.kpis.expected_this_month)"/> expected</div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Chart -->
+                    <div class="col-12 col-xl-8">
+                        <div class="o_ppt_panel h-100">
+                            <div class="o_ppt_panel_head">
+                                <h5>Scheduled vs collected</h5>
+                                <div class="o_ppt_legend">
+                                    <span><i class="o_ppt_dot o_ppt_dot_sched"/>Scheduled</span>
+                                    <span><i class="o_ppt_dot o_ppt_dot_coll"/>Collected</span>
+                                </div>
+                            </div>
+                            <div class="o_ppt_chart">
+                                <t t-foreach="d.chart" t-as="m" t-key="m.label">
+                                    <div t-attf-class="o_ppt_chart_col #{m.is_current ? 'is-current' : ''} #{m.is_future ? 'is-future' : ''}">
+                                        <div class="o_ppt_chart_bars">
+                                            <div class="o_ppt_bar o_ppt_bar_sched" t-att-style="'height:' + barHeight(m.scheduled)"
+                                                 t-att-title="'Scheduled: ' + fmt(m.scheduled)"/>
+                                            <div class="o_ppt_bar o_ppt_bar_coll" t-att-style="'height:' + barHeight(m.collected)"
+                                                 t-att-title="'Collected: ' + fmt(m.collected)"/>
+                                        </div>
+                                        <div class="o_ppt_chart_val" t-esc="fmtShort(m.is_future ? m.scheduled : m.collected)"/>
+                                        <div class="o_ppt_chart_label" t-esc="m.label"/>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Status donut -->
+                    <div class="col-12 col-xl-4">
+                        <div class="o_ppt_panel h-100">
+                            <div class="o_ppt_panel_head"><h5>Plans by payment status</h5></div>
+                            <div class="d-flex align-items-center gap-4 flex-wrap">
+                                <div class="o_ppt_donut" t-att-style="donutStyle">
+                                    <div class="o_ppt_donut_hole">
+                                        <div class="fs-3 fw-bold" t-esc="d.kpis.plans"/>
+                                        <div class="small text-muted">plans</div>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <t t-foreach="statusList" t-as="s" t-key="s.key">
+                                        <div class="o_ppt_status_row" t-on-click="() => this.openStatus(s.key)">
+                                            <span class="o_ppt_dot" t-att-style="'background:' + s.color"/>
+                                            <span class="flex-grow-1" t-esc="s.label"/>
+                                            <strong t-esc="s.count"/>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Defaulters -->
+                    <div class="col-12 col-xl-6">
+                        <div class="o_ppt_panel h-100">
+                            <div class="o_ppt_panel_head">
+                                <h5><i class="fa fa-exclamation-triangle text-danger me-1"/>Top defaulters</h5>
+                                <a href="#" t-on-click.prevent="() => this.openStatus('default')">View all</a>
+                            </div>
+                            <div t-if="!d.defaulters.length" class="o_ppt_empty"><i class="fa fa-smile-o fa-2x"/><div>No defaulter. Great job!</div></div>
+                            <table t-else="" class="table table-sm table-hover mb-0 o_ppt_table">
+                                <thead><tr><th>Customer</th><th>Property</th><th class="text-end">Days</th><th class="text-end">In default</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="d.defaulters" t-as="r" t-key="r.id" t-on-click="() => this.openPlan(r.id)">
+                                        <td><strong t-esc="r.partner"/><div class="small text-muted" t-esc="r.name"/></td>
+                                        <td class="small" t-esc="r.property"/>
+                                        <td class="text-end"><span class="badge text-bg-danger" t-esc="r.days"/></td>
+                                        <td class="text-end fw-bold text-danger" t-esc="fmt(r.amount)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Upcoming -->
+                    <div class="col-12 col-xl-6">
+                        <div class="o_ppt_panel h-100">
+                            <div class="o_ppt_panel_head">
+                                <h5><i class="fa fa-calendar text-primary me-1"/>Due in the next 30 days</h5>
+                                <a href="#" t-on-click.prevent="() => this.openXmlAction('property_payment_tracker.action_property_payment_upcoming')">View all</a>
+                            </div>
+                            <div t-if="!d.upcoming.length" class="o_ppt_empty"><i class="fa fa-calendar-o fa-2x"/><div>Nothing due in the next 30 days.</div></div>
+                            <table t-else="" class="table table-sm table-hover mb-0 o_ppt_table">
+                                <thead><tr><th>Due</th><th>Customer</th><th>Property</th><th class="text-end">Amount</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="d.upcoming" t-as="r" t-key="r_index" t-on-click="() => this.openPlan(r.id)">
+                                        <td><strong t-esc="r.date"/><div class="small text-muted">in <t t-esc="r.days"/> day(s)</div></td>
+                                        <td t-esc="r.partner"/>
+                                        <td class="small" t-esc="r.property"/>
+                                        <td class="text-end fw-bold" t-esc="fmt(r.amount)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Recent payments -->
+                    <div class="col-12">
+                        <div class="o_ppt_panel">
+                            <div class="o_ppt_panel_head">
+                                <h5><i class="fa fa-money text-success me-1"/>Latest payments received</h5>
+                                <a href="#" t-on-click.prevent="() => this.openXmlAction('property_payment_tracker.action_property_payments')">View all</a>
+                            </div>
+                            <div t-if="!d.recent.length" class="o_ppt_empty"><i class="fa fa-inbox fa-2x"/><div>No payment recorded yet.</div></div>
+                            <div t-else="" class="o_ppt_recent">
+                                <div t-foreach="d.recent" t-as="p" t-key="p.id" class="o_ppt_recent_item" t-on-click="() => this.openPayment(p.id)">
+                                    <div class="o_ppt_recent_amount" t-esc="fmt(p.amount)"/>
+                                    <div class="fw-bold text-truncate" t-esc="p.partner"/>
+                                    <div class="small text-muted"><t t-esc="p.date"/> · <t t-esc="p.method"/></div>
+                                    <div class="small text-muted" t-esc="p.ref"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

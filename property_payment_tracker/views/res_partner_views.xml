@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_ppt" model="ir.ui.view">
+        <field name="name">res.partner.form.property.tracker</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_ppt_view_plans" type="object" class="oe_stat_button" icon="fa-calendar-check-o"
+                        invisible="not ppt_plan_count" groups="property_payment_tracker.group_property_user">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="ppt_outstanding" widget="monetary" options="{'currency_field': 'ppt_currency_id'}"/></span>
+                        <span class="o_stat_text">Property Balance</span>
+                    </div>
+                </button>
+                <button name="action_ppt_view_properties" type="object" class="oe_stat_button" icon="fa-home"
+                        invisible="not ppt_property_count" groups="property_payment_tracker.group_property_user">
+                    <field name="ppt_property_count" widget="statinfo" string="Properties"/>
+                </button>
+            </div>
+            <xpath expr="//notebook" position="before">
+                <div class="o_ppt_partner_box mb-3" invisible="not ppt_plan_count and not ppt_property_count"
+                     groups="property_payment_tracker.group_property_user">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h5 class="mb-0"><i class="fa fa-home me-1" title="Property"/> Property Account</h5>
+                        <div class="d-flex gap-2 align-items-center">
+                            <field name="ppt_payment_status" widget="badge" nolabel="1" invisible="not ppt_payment_status"
+                                   decoration-success="ppt_payment_status == 'paid'"
+                                   decoration-warning="ppt_payment_status == 'partially_paid'"
+                                   decoration-info="ppt_payment_status == 'upcoming'"
+                                   decoration-danger="ppt_payment_status == 'default'"/>
+                            <button name="action_ppt_print_statement" type="object" string="Statement" icon="fa-print"
+                                    class="btn btn-sm btn-secondary" invisible="not ppt_plan_count"/>
+                            <button name="action_ppt_send_statement" type="object" string="Email Statement" icon="fa-envelope"
+                                    class="btn btn-sm btn-secondary" invisible="not ppt_plan_count"/>
+                        </div>
+                    </div>
+                    <div class="o_ppt_cards">
+                        <div class="o_ppt_card">
+                            <span class="o_ppt_card_label">Selling Price</span>
+                            <field name="ppt_selling_price" class="o_ppt_card_value" nolabel="1" options="{'currency_field': 'ppt_currency_id'}"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_paid">
+                            <span class="o_ppt_card_label">Payment to Date</span>
+                            <field name="ppt_paid_to_date" class="o_ppt_card_value" nolabel="1" options="{'currency_field': 'ppt_currency_id'}"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_out">
+                            <span class="o_ppt_card_label">Outstanding</span>
+                            <field name="ppt_outstanding" class="o_ppt_card_value" nolabel="1" options="{'currency_field': 'ppt_currency_id'}"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_default">
+                            <span class="o_ppt_card_label">Default Amount</span>
+                            <field name="ppt_default_amount" class="o_ppt_card_value" nolabel="1" options="{'currency_field': 'ppt_currency_id'}"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_next">
+                            <span class="o_ppt_card_label">Next Due</span>
+                            <field name="ppt_next_due_date" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                    </div>
+                    <field name="ppt_progress" widget="progressbar" nolabel="1" invisible="not ppt_plan_count"/>
+                    <field name="ppt_currency_id" invisible="1"/>
+                    <field name="ppt_plan_count" invisible="1"/>
+                </div>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Properties &amp; Payments" name="ppt_properties"
+                      invisible="not ppt_plan_count and not ppt_property_count"
+                      groups="property_payment_tracker.group_property_user">
+                    <separator string="Properties"/>
+                    <field name="ppt_property_ids" readonly="1" nolabel="1">
+                        <list>
+                            <field name="code"/>
+                            <field name="name"/>
+                            <field name="project_id"/>
+                            <field name="type_id"/>
+                            <field name="selling_price" sum="Total"/>
+                            <field name="amount_paid"/>
+                            <field name="amount_outstanding"/>
+                            <field name="payment_status" widget="badge"
+                                   decoration-success="payment_status == 'paid'"
+                                   decoration-warning="payment_status == 'partially_paid'"
+                                   decoration-info="payment_status == 'upcoming'"
+                                   decoration-danger="payment_status == 'default'"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                    <separator string="Payment Plans"/>
+                    <field name="ppt_plan_ids" readonly="1" nolabel="1">
+                        <list decoration-muted="state == 'cancel'">
+                            <field name="name"/>
+                            <field name="property_id"/>
+                            <field name="contract_amount" sum="Total"/>
+                            <field name="amount_paid" sum="Total"/>
+                            <field name="amount_outstanding" sum="Total"/>
+                            <field name="amount_default" sum="Total"/>
+                            <field name="next_due_date"/>
+                            <field name="payment_status" widget="badge"
+                                   decoration-success="payment_status == 'paid'"
+                                   decoration-warning="payment_status == 'partially_paid'"
+                                   decoration-info="payment_status == 'upcoming'"
+                                   decoration-danger="payment_status == 'default'"/>
+                            <field name="state" widget="badge"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Customers list with property figures -->
+    <record id="view_partner_list_ppt" model="ir.ui.view">
+        <field name="name">res.partner.list.property.tracker</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Property Customers">
+                <field name="complete_name" string="Customer"/>
+                <field name="phone" optional="show"/>
+                <field name="email" optional="show"/>
+                <field name="ppt_property_count" string="Properties"/>
+                <field name="ppt_selling_price"/>
+                <field name="ppt_paid_to_date"/>
+                <field name="ppt_outstanding"/>
+                <field name="ppt_default_amount" decoration-danger="ppt_default_amount &gt; 0"/>
+                <field name="ppt_next_due_date"/>
+                <field name="ppt_payment_status" widget="badge"
+                       decoration-success="ppt_payment_status == 'paid'"
+                       decoration-warning="ppt_payment_status == 'partially_paid'"
+                       decoration-info="ppt_payment_status == 'upcoming'"
+                       decoration-danger="ppt_payment_status == 'default'"/>
+                <field name="ppt_currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ppt_customers" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">['|', ('ppt_plan_ids', '!=', False), ('ppt_property_ids', '!=', False)]</field>
+        <field name="context">{'default_customer_rank': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_partner_list_ppt')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')})]"/>
+    </record>
+</odoo>

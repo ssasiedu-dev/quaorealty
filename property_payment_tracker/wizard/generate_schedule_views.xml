@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_property_schedule_generate_form" model="ir.ui.view">
+        <field name="name">property.schedule.generate.form</field>
+        <field name="model">property.schedule.generate</field>
+        <field name="arch" type="xml">
+            <form string="Generate Installments">
+                <p class="text-muted">
+                    Quickly build a schedule, then fine-tune any date or amount in the plan:
+                    installments do not have to be regular.
+                </p>
+                <group>
+                    <group>
+                        <field name="plan_id" invisible="1"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="contract_amount" readonly="1"/>
+                        <field name="deposit_amount"/>
+                        <field name="deposit_date" invisible="not deposit_amount"/>
+                        <field name="replace"/>
+                    </group>
+                    <group>
+                        <field name="installments"/>
+                        <field name="frequency"/>
+                        <field name="first_date"/>
+                        <field name="round_to"/>
+                    </group>
+                </group>
+                <separator string="Preview"/>
+                <field name="preview" readonly="1" nolabel="1"/>
+                <footer>
+                    <button name="action_generate" type="object" string="Generate" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

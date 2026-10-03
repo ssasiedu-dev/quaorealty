@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_ppt_receipt_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=lang)"/>
+            <t t-set="v" t-value="o._ppt_receipt_values()"/>
+            <t t-set="plan" t-value="v.get('plan')"/>
+            <div class="page ppt-report">
+                <div t-if="plan and v['balance'] &lt;= 0" class="ppt-watermark-paid">FULLY PAID</div>
+                <table class="ppt-head-band">
+                    <tr>
+                        <td style="width: 55%;">
+                            <h2 class="ppt-title">OFFICIAL RECEIPT</h2>
+                            <div class="ppt-subtitle">Property payment acknowledgement</div>
+                        </td>
+                        <td style="width: 45%; text-align: right;">
+                            <table class="ppt-refbox" style="margin-left: auto;">
+                                <tr><td class="lbl">Receipt No.</td><td class="val" t-out="o.ppt_receipt_number or o.name"/></tr>
+                                <tr><td class="lbl">Date</td><td class="val"><span t-field="o.date"/></td></tr>
+                                <tr t-if="plan"><td class="lbl">Plan Ref.</td><td class="val" t-out="plan.name"/></tr>
+                                <tr><td class="lbl">Accounting Ref.</td><td class="val" t-out="o.name"/></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="width: 64%; vertical-align: top; padding-right: 16px;">
+                            <table class="ppt-info">
+                                <tr><td class="lbl">Received from</td>
+                                    <td><strong t-out="o.partner_id.name"/>
+                                        <div t-field="o.partner_id" class="ppt-muted" t-options="{'widget': 'contact', 'fields': ['address', 'phone', 'email'], 'no_marker': True}"/>
+                                    </td></tr>
+                                <tr><td class="lbl">The sum of</td>
+                                    <td class="ppt-words" t-out="v.get('amount_words') or o._ppt_amount_in_words()"/></tr>
+                                <tr t-if="plan"><td class="lbl">Being payment for</td>
+                                    <td><strong t-out="plan.property_id.display_name"/>
+                                        <span class="ppt-muted" t-if="plan.property_type_id"> (<t t-out="plan.property_type_id.name"/>)</span>
+                                        <div class="ppt-muted" t-if="o.memo" t-out="o.memo"/></td></tr>
+                                <tr t-elif="o.memo"><td class="lbl">Being payment for</td><td t-out="o.memo"/></tr>
+                            </table>
+                        </td>
+                        <td style="width: 36%; vertical-align: top;">
+                            <div class="ppt-amount-box">
+                                <div class="k">Amount Received</div>
+                                <div class="v" t-field="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="ppt-section-title">Payment Details</div>
+                <table class="ppt-table">
+                    <thead>
+                        <tr>
+                            <th>Payment Method</th>
+                            <th>Received In</th>
+                            <th>Reference / Cheque No.</th>
+                            <th>Payment Date</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td t-out="o.payment_method_line_id.name or '-'"/>
+                            <td><t t-out="o.journal_id.name"/><span class="ppt-muted" t-if="o.journal_id.bank_account_id"> - <t t-out="o.journal_id.bank_account_id.acc_number"/></span></td>
+                            <td t-out="o.payment_reference or '-'"/>
+                            <td><span t-field="o.date"/></td>
+                            <td class="text-end"><span t-field="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div t-if="o.ppt_note" class="ppt-note">Note: <t t-out="o.ppt_note"/></div>
+
+                <t t-if="plan">
+                    <div class="ppt-section-title">Account Summary</div>
+                    <table class="ppt-cards">
+                        <tr>
+                            <td>
+                                <div class="k">Contract Amount</div>
+                                <div class="v" t-out="plan.contract_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                            </td>
+                            <td class="c-paid">
+                                <div class="k">Paid to Date</div>
+                                <div class="v" t-out="v['paid_to_date']" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                            </td>
+                            <td class="c-out">
+                                <div class="k">Balance Outstanding</div>
+                                <div class="v" t-out="v['balance']" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                            </td>
+                            <td>
+                                <div class="k">Next Payment</div>
+                                <t t-if="v['next_line'] and v['balance'] &gt; 0">
+                                    <div class="v" t-out="v['next_line'].amount_residual" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                                    <div class="ppt-muted">due <t t-out="v['next_line'].due_date" t-options="{'widget': 'date'}"/></div>
+                                </t>
+                                <div t-else="" class="v text-success-ppt">Fully paid</div>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width:100%; margin-top: 6px;">
+                        <tr>
+                            <td style="width: 80%; padding-right: 12px; vertical-align: middle;">
+                                <t t-call="property_payment_tracker.ppt_progress"><t t-set="pct" t-value="v['progress']"/></t>
+                            </td>
+                            <td style="width: 20%; text-align: right;" class="ppt-muted"><t t-out="'%.1f' % v['progress']"/>% paid</td>
+                        </tr>
+                    </table>
+                </t>
+
+                <table class="ppt-sign">
+                    <tr>
+                        <td>
+                            <div style="height: 34px;"/>
+                            <div class="line">Received by: <t t-out="o.ppt_received_by_id.name or o.create_uid.name"/></div>
+                        </td>
+                        <td style="text-align: right;">
+                            <img t-att-src="o._ppt_qr_data_uri()" style="width: 80px; height: 80px;" alt="QR"/>
+                            <div class="ppt-muted" style="font-size: 9px;">Scan to verify</div>
+                        </td>
+                    </tr>
+                </table>
+                <div class="ppt-note">This receipt is computer generated and is valid without a signature. Thank you for your payment.</div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_ppt_receipt">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.partner_id.lang or o.company_id.partner_id.lang"/>
+                <t t-call="property_payment_tracker.report_ppt_receipt_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>
