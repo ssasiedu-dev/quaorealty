@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One plan: schedule versus actual payments -->
+    <template id="ppt_statement_plan_block">
+        <table class="ppt-info" style="margin-bottom: 4px;">
+            <tr>
+                <td style="width: 50%; vertical-align: top; padding-right: 16px;">
+                    <table class="ppt-info">
+                        <tr><td class="lbl">Property</td><td><strong t-out="plan.property_id.display_name"/></td></tr>
+                        <tr t-if="plan.property_type_id"><td class="lbl">Type</td><td t-out="plan.property_type_id.name"/></tr>
+                        <tr t-if="plan.property_id.code"><td class="lbl">Property Ref.</td><td t-out="plan.property_id.code"/></tr>
+                        <tr t-if="plan.property_id.address"><td class="lbl">Location</td><td t-out="plan.property_id.address"/></tr>
+                    </table>
+                </td>
+                <td style="width: 50%; vertical-align: top;">
+                    <table class="ppt-info">
+                        <tr><td class="lbl">Plan Ref.</td><td><strong t-out="plan.name"/></td></tr>
+                        <tr><td class="lbl">Agreement Date</td><td><span t-field="plan.date_agreement"/></td></tr>
+                        <tr t-if="plan.sales_manager_id"><td class="lbl">Sales Manager</td><td t-out="plan.sales_manager_id.name"/></tr>
+                        <tr t-if="plan.discount_amount"><td class="lbl">Selling Price / Discount</td>
+                            <td><t t-out="plan.selling_price" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/> /
+                                <t t-out="plan.discount_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <t t-call="property_payment_tracker.ppt_plan_cards"/>
+
+        <div class="ppt-section-title">Payment Plan vs Actual Payments</div>
+        <table class="ppt-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Period</th>
+                    <th>Due Date</th>
+                    <th>Description</th>
+                    <th class="text-end">Agreed</th>
+                    <th class="text-end">Paid</th>
+                    <th class="text-end">Balance</th>
+                    <th>Paid On</th>
+                    <th class="text-center">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <t t-foreach="plan.line_ids" t-as="line">
+                    <tr t-att-class="'ppt-row-default' if line.status == 'default' else ''">
+                        <td t-out="line_index + 1"/>
+                        <td><strong t-out="line.period_label"/></td>
+                        <td><span t-field="line.due_date"/></td>
+                        <td class="ppt-muted" t-out="line.description or ''"/>
+                        <td class="text-end"><span t-out="line.amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                        <td class="text-end"><span t-out="line.amount_paid" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                        <td class="text-end"><span t-out="line.amount_residual" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                        <td><t t-if="line.date_fully_paid" t-out="line.date_fully_paid" t-options="{'widget': 'date'}"/></td>
+                        <td class="text-center"><t t-call="property_payment_tracker.ppt_status_badge"><t t-set="status" t-value="line.status"/></t></td>
+                    </tr>
+                </t>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4">Total</td>
+                    <td class="text-end"><span t-out="plan.amount_scheduled" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                    <td class="text-end"><span t-out="sum(plan.line_ids.mapped('amount_paid'))" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                    <td class="text-end"><span t-out="sum(plan.line_ids.mapped('amount_residual'))" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                    <td colspan="2"/>
+                </tr>
+            </tfoot>
+        </table>
+
+        <t t-set="payments" t-value="plan._get_posted_payments()"/>
+        <div class="ppt-section-title">Payments Received</div>
+        <table t-if="payments" class="ppt-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Receipt No.</th>
+                    <th>Payment Method</th>
+                    <th>Received In</th>
+                    <th>Reference</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="payments" t-as="pay">
+                    <td><span t-field="pay.date"/></td>
+                    <td t-out="pay.ppt_receipt_number or pay.name"/>
+                    <td t-out="pay.payment_method_line_id.name or ''"/>
+                    <td t-out="pay.journal_id.name"/>
+                    <td t-out="pay.payment_reference or ''"/>
+                    <td class="text-end"><span t-field="pay.amount" t-options="{'widget': 'monetary', 'display_currency': pay.currency_id}"/></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5">Total received</td>
+                    <td class="text-end"><span t-out="plan.amount_paid" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
+                </tr>
+            </tfoot>
+        </table>
+        <p t-else="" class="ppt-muted">No payment received yet.</p>
+
+        <t t-if="plan.amount_default">
+            <p class="text-danger-ppt" style="margin-top: 10px;">
+                <strong>Attention:</strong> <t t-out="plan.amount_default" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                is overdue since <t t-out="plan.oldest_default_date" t-options="{'widget': 'date'}"/>
+                (<t t-out="plan.days_in_default"/> days). Please regularise your account.
+            </p>
+        </t>
+        <t t-elif="plan.next_due_date and plan.amount_outstanding">
+            <p style="margin-top: 10px;">
+                Next payment: <strong t-out="plan.next_due_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                due on <strong t-out="plan.next_due_date" t-options="{'widget': 'date'}"/>.
+            </p>
+        </t>
+    </template>
+
+    <template id="ppt_statement_header">
+        <table class="ppt-head-band">
+            <tr>
+                <td style="width: 55%;">
+                    <h2 class="ppt-title">CUSTOMER STATEMENT</h2>
+                    <div class="ppt-subtitle">Payment plan against actual payments</div>
+                </td>
+                <td style="width: 45%; text-align: right;">
+                    <table class="ppt-refbox" style="margin-left: auto;">
+                        <tr><td class="lbl">Statement Date</td><td class="val"><span t-out="context_timestamp(datetime.datetime.now()).date()" t-options="{'widget': 'date'}"/></td></tr>
+                        <tr><td class="lbl">Customer</td><td class="val" t-out="partner.name"/></tr>
+                        <tr t-if="partner.ref"><td class="lbl">Customer Ref.</td><td class="val" t-out="partner.ref"/></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+        <div style="margin-bottom: 10px;">
+            <div class="ppt-muted" style="font-size: 10px; text-transform: uppercase;">Statement for</div>
+            <strong t-out="partner.name"/>
+            <div t-field="partner.self" t-options="{'widget': 'contact', 'fields': ['address', 'phone', 'email'], 'no_marker': True}" class="ppt-muted"/>
+        </div>
+    </template>
+
+    <template id="report_ppt_statement_document">
+        <t t-call="web.external_layout">
+            <t t-set="plan" t-value="o.with_context(lang=lang)"/>
+            <t t-set="partner" t-value="plan.partner_id"/>
+            <div class="page ppt-report">
+                <t t-call="property_payment_tracker.ppt_statement_header"/>
+                <t t-call="property_payment_tracker.ppt_statement_plan_block"/>
+                <div class="ppt-note">
+                    For any question about this statement please contact
+                    <t t-out="plan.sales_manager_id.name or plan.company_id.name"/>
+                    <t t-if="plan.sales_manager_id.email"> (<t t-out="plan.sales_manager_id.email"/>)</t>.
+                    Payments received after the statement date are not included.
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_ppt_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.partner_id.lang or o.company_id.partner_id.lang"/>
+                <t t-call="property_payment_tracker.report_ppt_statement_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+
+    <!-- Customer statement over every active plan -->
+    <template id="report_ppt_partner_statement_document">
+        <t t-call="web.external_layout">
+            <t t-set="partner" t-value="o.with_context(lang=lang)"/>
+            <t t-set="plans" t-value="partner._ppt_statement_plans()"/>
+            <div class="page ppt-report">
+                <t t-call="property_payment_tracker.ppt_statement_header"/>
+                <t t-if="len(plans) &gt; 1">
+                    <div class="ppt-section-title">Summary of all properties</div>
+                    <table class="ppt-cards">
+                        <tr>
+                            <td><div class="k">Selling Price</div>
+                                <div class="v" t-out="partner.ppt_selling_price" t-options="{'widget': 'monetary', 'display_currency': partner.ppt_currency_id}"/></td>
+                            <td class="c-paid"><div class="k">Payment to Date</div>
+                                <div class="v" t-out="partner.ppt_paid_to_date" t-options="{'widget': 'monetary', 'display_currency': partner.ppt_currency_id}"/></td>
+                            <td class="c-out"><div class="k">Outstanding</div>
+                                <div class="v" t-out="partner.ppt_outstanding" t-options="{'widget': 'monetary', 'display_currency': partner.ppt_currency_id}"/></td>
+                            <td class="c-default"><div class="k">Default Amount</div>
+                                <div class="v" t-out="partner.ppt_default_amount" t-options="{'widget': 'monetary', 'display_currency': partner.ppt_currency_id}"/></td>
+                        </tr>
+                    </table>
+                    <table class="ppt-table" style="margin-top: 8px;">
+                        <thead><tr><th>Plan</th><th>Property</th><th class="text-end">Contract</th><th class="text-end">Paid</th>
+                            <th class="text-end">Outstanding</th><th class="text-end">Default</th><th class="text-center">Status</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="plans" t-as="p">
+                                <td t-out="p.name"/><td t-out="p.property_id.display_name"/>
+                                <td class="text-end"><span t-out="p.contract_amount" t-options="{'widget': 'monetary', 'display_currency': p.currency_id}"/></td>
+                                <td class="text-end"><span t-out="p.amount_paid" t-options="{'widget': 'monetary', 'display_currency': p.currency_id}"/></td>
+                                <td class="text-end"><span t-out="p.amount_outstanding" t-options="{'widget': 'monetary', 'display_currency': p.currency_id}"/></td>
+                                <td class="text-end"><span t-out="p.amount_default" t-options="{'widget': 'monetary', 'display_currency': p.currency_id}"/></td>
+                                <td class="text-center"><t t-call="property_payment_tracker.ppt_status_badge"><t t-set="status" t-value="p.payment_status"/></t></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+                <t t-foreach="plans" t-as="plan">
+                    <div t-att-style="'page-break-before: always;' if len(plans) &gt; 1 else ''">
+                        <div t-if="len(plans) &gt; 1" class="ppt-section-title" style="font-size: 15px;">
+                            <t t-out="plan.property_id.display_name"/> - <t t-out="plan.name"/>
+                        </div>
+                        <t t-call="property_payment_tracker.ppt_statement_plan_block"/>
+                    </div>
+                </t>
+                <p t-if="not plans" class="ppt-muted">This customer has no active property payment plan.</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_ppt_partner_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.lang or o.env.company.partner_id.lang"/>
+                <t t-call="property_payment_tracker.report_ppt_partner_statement_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

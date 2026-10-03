@@ -1,0 +1,142 @@
+/* Property Payment Tracker - PDF report styles (wkhtmltopdf friendly: tables, no flex/grid) */
+$ppt-primary: #0e7c86;
+$ppt-dark: #14467a;
+$ppt-muted: #6b7280;
+$ppt-paid: #157347;
+$ppt-partial: #b7791f;
+$ppt-upcoming: #3949ab;
+$ppt-default: #b42318;
+
+.ppt-report {
+    font-size: 12.5px;
+    color: #1f2937;
+
+    h2.ppt-title {
+        color: $ppt-dark;
+        font-weight: 700;
+        letter-spacing: .5px;
+        margin: 0 0 2px 0;
+        font-size: 22px;
+    }
+    .ppt-subtitle { color: $ppt-muted; font-size: 12px; }
+    .ppt-muted { color: $ppt-muted; }
+    .ppt-section-title {
+        color: $ppt-dark;
+        font-size: 13.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        border-bottom: 2px solid $ppt-primary;
+        padding-bottom: 3px;
+        margin: 18px 0 8px 0;
+    }
+    .ppt-head-band {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 12px;
+        td { vertical-align: top; }
+    }
+    .ppt-refbox {
+        border: 1px solid #d7dde3;
+        border-radius: 6px;
+        border-collapse: separate;
+        td { padding: 3px 10px; font-size: 12px; }
+        td.lbl { color: $ppt-muted; }
+        td.val { font-weight: 700; text-align: right; }
+    }
+    .ppt-info {
+        width: 100%;
+        border-collapse: collapse;
+        td { padding: 2px 0; vertical-align: top; }
+        td.lbl { color: $ppt-muted; width: 34%; }
+    }
+    .ppt-cards {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin: 6px 0;
+        td {
+            border-radius: 6px;
+            padding: 8px 10px;
+            background: #f3f6f9;
+            border-left: 4px solid #fff;
+            border-right: 4px solid #fff;
+            vertical-align: top;
+            border-top: 3px solid $ppt-primary;
+        }
+        .k { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: $ppt-muted; }
+        .v { font-size: 16px; font-weight: 700; color: $ppt-dark; }
+        td.c-paid { border-top-color: $ppt-paid; .v { color: $ppt-paid; } }
+        td.c-out { border-top-color: $ppt-upcoming; }
+        td.c-default { border-top-color: $ppt-default; background: #fdf1f0; .v { color: $ppt-default; } }
+    }
+    table.ppt-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        thead th {
+            background: $ppt-dark;
+            color: #fff;
+            padding: 5px 7px;
+            font-weight: 600;
+            border: none;
+        }
+        tbody td { padding: 4px 7px; border-bottom: 1px solid #e5e7eb; }
+        tbody tr:nth-child(even) td { background: #f8fafc; }
+        tfoot td { padding: 6px 7px; font-weight: 700; border-top: 2px solid $ppt-dark; }
+        tr.ppt-row-default td { background: #fdf1f0 !important; }
+    }
+    .ppt-badge {
+        display: inline-block;
+        padding: 1px 8px;
+        border-radius: 10px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #fff;
+        white-space: nowrap;
+    }
+    .ppt-badge-paid { background: $ppt-paid; }
+    .ppt-badge-partially_paid { background: $ppt-partial; }
+    .ppt-badge-upcoming { background: $ppt-upcoming; }
+    .ppt-badge-default { background: $ppt-default; }
+    .ppt-progress {
+        width: 100%;
+        height: 9px;
+        background: #e5e7eb;
+        border-radius: 5px;
+        overflow: hidden;
+        .bar { height: 9px; background: $ppt-primary; border-radius: 5px; }
+    }
+    .ppt-amount-box {
+        border: 2px solid $ppt-primary;
+        border-radius: 8px;
+        padding: 10px 14px;
+        text-align: center;
+        .k { font-size: 10px; text-transform: uppercase; color: $ppt-muted; letter-spacing: .5px; }
+        .v { font-size: 24px; font-weight: 800; color: $ppt-primary; }
+    }
+    .ppt-words {
+        border-bottom: 1px dotted #9ca3af;
+        font-style: italic;
+        padding: 2px 0;
+    }
+    .ppt-sign {
+        width: 100%;
+        margin-top: 40px;
+        td { width: 50%; padding: 0 20px 0 0; vertical-align: bottom; }
+        .line { border-top: 1px solid #374151; padding-top: 3px; font-size: 11px; color: $ppt-muted; }
+    }
+    .ppt-watermark-paid {
+        color: rgba(21, 115, 71, .12);
+        font-size: 90px;
+        font-weight: 900;
+        position: absolute;
+        top: 260px;
+        left: 140px;
+        transform: rotate(-20deg);
+        -webkit-transform: rotate(-20deg);
+    }
+    .ppt-note { font-size: 11px; color: $ppt-muted; margin-top: 14px; }
+    .text-danger-ppt { color: $ppt-default; }
+    .text-success-ppt { color: $ppt-paid; }
+}

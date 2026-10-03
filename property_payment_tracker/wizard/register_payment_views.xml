@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_property_payment_register_form" model="ir.ui.view">
+        <field name="name">property.payment.register.form</field>
+        <field name="model">property.payment.register</field>
+        <field name="arch" type="xml">
+            <form string="Record Payment">
+                <div class="o_ppt_register_head mb-3">
+                    <div>
+                        <div class="text-muted small">Customer</div>
+                        <field name="partner_id" readonly="1" class="fw-bold fs-5"/>
+                        <div class="text-muted"><field name="property_id" readonly="1"/></div>
+                    </div>
+                    <div class="o_ppt_cards o_ppt_cards_compact">
+                        <div class="o_ppt_card o_ppt_card_out">
+                            <span class="o_ppt_card_label">Outstanding</span>
+                            <field name="amount_outstanding" class="o_ppt_card_value"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_default" invisible="not amount_due">
+                            <span class="o_ppt_card_label">Due now</span>
+                            <field name="amount_due" class="o_ppt_card_value"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_next" invisible="not next_due_date">
+                            <span class="o_ppt_card_label">Next installment</span>
+                            <field name="next_due_amount" class="o_ppt_card_value"/>
+                            <field name="next_due_date" class="o_ppt_card_sub"/>
+                        </div>
+                    </div>
+                </div>
+                <group>
+                    <group>
+                        <field name="plan_id" invisible="1"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="available_method_line_ids" invisible="1"/>
+                        <field name="amount" class="fs-4 fw-bold"/>
+                        <field name="payment_date"/>
+                        <field name="schedule_line_id" options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <group>
+                        <field name="journal_id" options="{'no_create': True}"/>
+                        <field name="payment_method_line_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="payment_reference" placeholder="Cheque no., transfer or MoMo ID"/>
+                        <field name="note"/>
+                        <field name="send_receipt"/>
+                    </group>
+                </group>
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div class="flex-grow-1" invisible="not allocation_preview">
+                        <div class="text-muted small mb-1">This payment will settle:</div>
+                        <field name="allocation_preview" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-muted small">Balance after this payment</div>
+                        <field name="balance_after" class="fs-4 fw-bold text-primary"/>
+                    </div>
+                </div>
+                <footer>
+                    <button name="action_create_payment_print" type="object" string="Record &amp; Print Receipt"
+                            class="btn-primary" icon="fa-print" data-hotkey="q"/>
+                    <button name="action_create_payment" type="object" string="Record Payment" class="btn-secondary"
+                            data-hotkey="w"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

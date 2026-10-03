@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_property_monthly_report_form" model="ir.ui.view">
+        <field name="name">property.monthly.report.form</field>
+        <field name="model">property.monthly.report</field>
+        <field name="arch" type="xml">
+            <form string="Director Report">
+                <header>
+                    <button name="action_send" type="object" string="Send to Directors" class="btn-primary" icon="fa-paper-plane"
+                            groups="property_payment_tracker.group_property_manager"/>
+                    <button name="action_print" type="object" string="Preview PDF" icon="fa-file-pdf-o"/>
+                    <button name="action_refresh" type="object" string="Refresh Figures" icon="fa-refresh"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="period" readonly="state == 'sent'"/>
+                            <field name="date_from" readonly="1"/>
+                            <field name="date_to" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="recipient_ids" widget="many2many_tags_email"/>
+                            <field name="sent_date" invisible="not sent_date"/>
+                            <field name="report_attachment_id" invisible="not report_attachment_id"/>
+                            <field name="auto_generated" invisible="not auto_generated"/>
+                        </group>
+                    </group>
+                    <div class="o_ppt_cards">
+                        <div class="o_ppt_card">
+                            <span class="o_ppt_card_label">Expected this month</span>
+                            <field name="expected_this_month" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_paid">
+                            <span class="o_ppt_card_label">Collected this month</span>
+                            <field name="collected_this_month" class="o_ppt_card_value" nolabel="1"/>
+                            <span class="o_ppt_card_sub"><field name="collection_rate" nolabel="1" widget="float" digits="[16, 0]"/>% rate</span>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_default">
+                            <span class="o_ppt_card_label">In default</span>
+                            <field name="total_default" class="o_ppt_card_value" nolabel="1"/>
+                            <span class="o_ppt_card_sub"><field name="defaulter_count" nolabel="1"/> customer(s)</span>
+                        </div>
+                        <div class="o_ppt_card o_ppt_card_out">
+                            <span class="o_ppt_card_label">Expected next month</span>
+                            <field name="expected_next_month" class="o_ppt_card_value" nolabel="1"/>
+                            <span class="o_ppt_card_sub"><field name="expected_next_count" nolabel="1"/> installment(s)</span>
+                        </div>
+                        <div class="o_ppt_card">
+                            <span class="o_ppt_card_label">Portfolio outstanding</span>
+                            <field name="portfolio_outstanding" class="o_ppt_card_value" nolabel="1"/>
+                        </div>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_property_monthly_report_list" model="ir.ui.view">
+        <field name="name">property.monthly.report.list</field>
+        <field name="model">property.monthly.report</field>
+        <field name="arch" type="xml">
+            <list string="Director Reports">
+                <field name="name"/>
+                <field name="expected_this_month"/>
+                <field name="collected_this_month"/>
+                <field name="collection_rate" widget="progressbar"/>
+                <field name="total_default"/>
+                <field name="defaulter_count"/>
+                <field name="expected_next_month"/>
+                <field name="sent_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_property_monthly_report" model="ir.actions.act_window">
+        <field name="name">Director Reports</field>
+        <field name="res_model">property.monthly.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a monthly director report</p>
+            <p>Each month, the directors receive the defaulters list and next month's expected payments.
+                It is sent automatically on the day set in Settings, or click New to prepare one now.</p>
+        </field>
+    </record>
+</odoo>

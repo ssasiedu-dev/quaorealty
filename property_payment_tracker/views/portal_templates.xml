@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_breadcrumbs_ppt" inherit_id="portal.portal_breadcrumbs" priority="40">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'property_plans'" class="breadcrumb-item active">My Properties</li>
+            <li t-if="page_name == 'property_plan'" class="breadcrumb-item">
+                <a href="/my/property-plans">My Properties</a>
+            </li>
+            <li t-if="page_name == 'property_plan'" class="breadcrumb-item active" t-out="plan.property_id.display_name"/>
+        </xpath>
+    </template>
+
+    <template id="portal_my_home_ppt" inherit_id="portal.portal_my_home" priority="40" customize_show="True"
+              name="My Properties">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon" t-value="'/property_payment_tracker/static/description/icon.png'"/>
+                <t t-set="title">My Properties</t>
+                <t t-set="url" t-value="'/my/property-plans'"/>
+                <t t-set="text">Payment schedule, statements and receipts</t>
+                <t t-set="placeholder_count" t-value="'ppt_plan_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="ppt_portal_badge">
+        <t t-set="_lbl" t-value="{'paid': ('Paid', 'success'), 'partially_paid': ('Partially Paid', 'warning'), 'upcoming': ('Upcoming', 'info'), 'default': ('Overdue', 'danger')}"/>
+        <span t-if="status" t-attf-class="badge rounded-pill text-bg-#{_lbl[status][1]}" t-out="_lbl[status][0]"/>
+    </template>
+
+    <template id="portal_my_property_plans" name="My Properties">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">My Properties</t>
+            </t>
+            <div t-if="not plans" class="alert alert-info">You have no property payment plan with us yet.</div>
+            <t t-if="plans" t-call="portal.portal_table">
+                <thead>
+                    <tr class="active">
+                        <th>Property</th>
+                        <th>Plan</th>
+                        <th class="text-end">Contract</th>
+                        <th class="text-end">Paid</th>
+                        <th class="text-end">Outstanding</th>
+                        <th class="text-end">Next payment</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tr t-foreach="plans" t-as="plan">
+                    <td><a t-att-href="plan.get_portal_url()"><strong t-out="plan.property_id.display_name"/></a></td>
+                    <td t-out="plan.name"/>
+                    <td class="text-end"><span t-field="plan.contract_amount"/></td>
+                    <td class="text-end"><span t-field="plan.amount_paid"/></td>
+                    <td class="text-end"><span t-field="plan.amount_outstanding"/></td>
+                    <td class="text-end"><t t-if="plan.next_due_date and plan.amount_outstanding">
+                        <span t-field="plan.next_due_amount"/> <small class="text-muted">on <span t-field="plan.next_due_date"/></small></t></td>
+                    <td class="text-center"><t t-call="property_payment_tracker.ppt_portal_badge"><t t-set="status" t-value="plan.payment_status"/></t></td>
+                </tr>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_my_property_plan" name="My Property Payment Plan">
+        <t t-call="portal.portal_layout">
+            <t t-set="o_portal_fullwidth_alert" groups="property_payment_tracker.group_property_user">
+                <t t-call="portal.portal_back_in_edit_mode">
+                    <t t-set="backend_url" t-value="'/odoo/action-property_payment_tracker.action_property_payment_plan/%s' % plan.id"/>
+                </t>
+            </t>
+            <div class="row mt-3">
+                <div class="col-12 col-lg-4 order-lg-2 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title mb-1" t-out="plan.property_id.display_name"/>
+                            <div class="text-muted small mb-3"><t t-out="plan.name"/> · since <span t-field="plan.date_agreement"/></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">Contract</span><strong t-field="plan.contract_amount"/></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">Paid to date</span><strong class="text-success" t-field="plan.amount_paid"/></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">Outstanding</span><strong t-field="plan.amount_outstanding"/></div>
+                            <div t-if="plan.amount_default" class="d-flex justify-content-between"><span class="text-danger">Overdue</span><strong class="text-danger" t-field="plan.amount_default"/></div>
+                            <div class="progress mt-3" role="progressbar" style="height: 10px;">
+                                <div class="progress-bar bg-success" t-attf-style="width: #{min(plan.payment_progress, 100)}%"/>
+                            </div>
+                            <div class="small text-muted mt-1"><t t-out="'%.0f' % plan.payment_progress"/>% paid</div>
+                            <div class="mt-3" t-if="plan.next_due_date and plan.amount_outstanding">
+                                <div class="alert alert-info mb-0 py-2">
+                                    Next payment: <strong t-field="plan.next_due_amount"/> on <strong t-field="plan.next_due_date"/>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2 mt-3">
+                                <a class="btn btn-primary" t-att-href="plan.get_portal_url(report_type='pdf', download=True)">
+                                    <i class="fa fa-download me-1"/> Download statement</a>
+                                <a class="btn btn-light" t-att-href="plan.get_portal_url(report_type='pdf', download=True, query_string='&amp;report=plan')">
+                                    <i class="fa fa-file-text-o me-1"/> Payment plan</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm mt-3" t-if="plan.sales_manager_id">
+                        <div class="card-body small">
+                            <div class="text-muted">Your contact</div>
+                            <strong t-out="plan.sales_manager_id.name"/>
+                            <div t-if="plan.sales_manager_id.email"><a t-attf-href="mailto:#{plan.sales_manager_id.email}" t-out="plan.sales_manager_id.email"/></div>
+                            <div t-if="plan.sales_manager_id.phone" t-out="plan.sales_manager_id.phone"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-8 order-lg-1">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <h3 class="mb-0">Payment schedule</h3>
+                        <t t-call="property_payment_tracker.ppt_portal_badge"><t t-set="status" t-value="plan.payment_status"/></t>
+                    </div>
+                    <div t-if="plan.payment_status == 'default'" class="alert alert-danger">
+                        Some installments are overdue. Please contact us or make a payment to regularise your account.
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light">
+                                <tr><th>Period</th><th>Due date</th><th class="text-end">Amount</th><th class="text-end">Paid</th>
+                                    <th class="text-end">Balance</th><th class="text-center">Status</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="plan.line_ids" t-as="line" t-att-class="'table-danger' if line.status == 'default' else ''">
+                                    <td><strong t-out="line.period_label"/><div class="small text-muted" t-out="line.description or ''"/></td>
+                                    <td><span t-field="line.due_date"/></td>
+                                    <td class="text-end"><span t-field="line.amount"/></td>
+                                    <td class="text-end"><span t-field="line.amount_paid"/></td>
+                                    <td class="text-end"><span t-field="line.amount_residual"/></td>
+                                    <td class="text-center"><t t-call="property_payment_tracker.ppt_portal_badge"><t t-set="status" t-value="line.status"/></t></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h3 class="mt-4">Payments received</h3>
+                    <t t-set="payments" t-value="plan._get_posted_payments()"/>
+                    <div t-if="not payments" class="text-muted">No payment received yet.</div>
+                    <div t-else="" class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Receipt</th><th>Method</th><th class="text-end">Amount</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="payments" t-as="pay">
+                                    <td><span t-field="pay.date"/></td>
+                                    <td t-out="pay.ppt_receipt_number or pay.name"/>
+                                    <td t-out="pay.payment_method_line_id.name or pay.journal_id.name"/>
+                                    <td class="text-end"><span t-field="pay.amount"/></td>
+                                    <td class="text-end">
+                                        <a t-attf-href="/my/property-plans/#{plan.id}/receipt/#{pay.id}?access_token=#{plan.access_token}">
+                                            <i class="fa fa-download"/> Receipt</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4">
+                        <h4>Messages</h4>
+                        <t t-call="portal.message_thread">
+                            <t t-set="object" t-value="plan"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

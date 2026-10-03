@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Reusable bits for every Property Payments report -->
+    <template id="ppt_status_badge">
+        <t t-set="_labels" t-value="{'paid': 'Paid', 'partially_paid': 'Partially Paid', 'upcoming': 'Upcoming', 'default': 'Default'}"/>
+        <span t-if="status" t-attf-class="ppt-badge ppt-badge-#{status}" t-out="_labels.get(status, status)"/>
+    </template>
+
+    <template id="ppt_progress">
+        <div class="ppt-progress">
+            <div class="bar" t-attf-style="width: #{min(max(pct or 0, 0), 100)}%;"/>
+        </div>
+    </template>
+
+    <!-- Summary cards for a plan -->
+    <template id="ppt_plan_cards">
+        <table class="ppt-cards">
+            <tr>
+                <td>
+                    <div class="k">Contract Amount</div>
+                    <div class="v" t-out="plan.contract_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                </td>
+                <td class="c-paid">
+                    <div class="k">Paid to Date</div>
+                    <div class="v" t-out="plan.amount_paid" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                </td>
+                <td class="c-out">
+                    <div class="k">Outstanding</div>
+                    <div class="v" t-out="plan.amount_outstanding" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                </td>
+                <td class="c-default">
+                    <div class="k">In Default</div>
+                    <div class="v" t-out="plan.amount_default" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/>
+                </td>
+            </tr>
+        </table>
+        <table style="width:100%; margin-top: 6px;">
+            <tr>
+                <td style="width: 70%; padding-right: 12px; vertical-align: middle;">
+                    <t t-call="property_payment_tracker.ppt_progress"><t t-set="pct" t-value="plan.payment_progress"/></t>
+                </td>
+                <td style="width: 30%; text-align: right; vertical-align: middle;">
+                    <span class="ppt-muted"><t t-out="'%.1f' % plan.payment_progress"/>% paid</span>
+                    &#160;<t t-call="property_payment_tracker.ppt_status_badge"><t t-set="status" t-value="plan.payment_status"/></t>
+                </td>
+            </tr>
+        </table>
+    </template>
+</odoo>
