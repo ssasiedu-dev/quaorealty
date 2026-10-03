@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_ppt_director_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=lang)"/>
+            <t t-set="cur" t-value="o.company_id.currency_id"/>
+            <t t-set="fig" t-value="o._get_this_month_figures()"/>
+            <t t-set="defaulters" t-value="o._get_defaulters()"/>
+            <t t-set="expected" t-value="o._get_expected_next_month()"/>
+            <div class="page ppt-report">
+                <table class="ppt-head-band">
+                    <tr>
+                        <td style="width: 60%;">
+                            <h2 class="ppt-title">MONTHLY DIRECTOR REPORT</h2>
+                            <div class="ppt-subtitle">Property collections for <strong t-out="o.date_from.strftime('%B %Y')"/> and outlook for <strong t-out="o.next_from.strftime('%B %Y')"/></div>
+                        </td>
+                        <td style="width: 40%; text-align: right;">
+                            <table class="ppt-refbox" style="margin-left: auto;">
+                                <tr><td class="lbl">Prepared on</td><td class="val"><span t-out="context_timestamp(datetime.datetime.now()).date()" t-options="{'widget': 'date'}"/></td></tr>
+                                <tr><td class="lbl">Active plans</td><td class="val" t-out="len(fig['plans'])"/></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <table class="ppt-cards">
+                    <tr>
+                        <td>
+                            <div class="k">Expected this month</div>
+                            <div class="v" t-out="fig['expected']" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                        </td>
+                        <td class="c-paid">
+                            <div class="k">Collected this month</div>
+                            <div class="v" t-out="fig['collected']" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                            <div class="ppt-muted"><t t-out="'%.0f' % fig['rate']"/>% collection rate</div>
+                        </td>
+                        <td class="c-default">
+                            <div class="k">Total in default</div>
+                            <div class="v" t-out="sum(r['amount'] for r in defaulters)" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                            <div class="ppt-muted"><t t-out="len(defaulters)"/> customer(s)</div>
+                        </td>
+                        <td class="c-out">
+                            <div class="k">Expected next month</div>
+                            <div class="v" t-out="sum(r['amount'] for r in expected)" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                            <div class="ppt-muted"><t t-out="len(expected)"/> installment(s)</div>
+                        </td>
+                        <td>
+                            <div class="k">Portfolio outstanding</div>
+                            <div class="v" t-out="fig['outstanding']" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                            <div class="ppt-muted">of <t t-out="fig['contract']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></div>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="ppt-section-title">1. Defaulters list - <t t-out="o.date_from.strftime('%B %Y')"/></div>
+                <table t-if="defaulters" class="ppt-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Customer</th>
+                            <th>Phone</th>
+                            <th>Property</th>
+                            <th class="text-center">Inst. overdue</th>
+                            <th class="text-end">Amount in default</th>
+                            <th class="text-end">Fell due this month</th>
+                            <th>Overdue since</th>
+                            <th class="text-end">Days</th>
+                            <th>Last payment</th>
+                            <th class="text-end">Total outstanding</th>
+                            <th>Sales manager</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="defaulters" t-as="r">
+                            <td t-out="r_index + 1"/>
+                            <td><strong t-out="r['partner'].name"/><span t-if="r['new_this_month']" class="ppt-badge ppt-badge-partially_paid" style="margin-left: 4px;">NEW</span></td>
+                            <td t-out="r['partner'].phone or ''"/>
+                            <td t-out="r['property'].display_name"/>
+                            <td class="text-center" t-out="r['installments']"/>
+                            <td class="text-end text-danger-ppt"><strong t-out="r['amount']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td class="text-end"><span t-out="r['this_month']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td><span t-out="r['oldest']" t-options="{'widget': 'date'}"/></td>
+                            <td class="text-end" t-out="r['days']"/>
+                            <td><t t-if="r['last_payment']" t-out="r['last_payment']" t-options="{'widget': 'date'}"/><span t-else="" class="ppt-muted">none</span></td>
+                            <td class="text-end"><span t-out="r['outstanding']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td t-out="r['manager'].name or ''"/>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="5">Total</td>
+                            <td class="text-end"><span t-out="sum(r['amount'] for r in defaulters)" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td class="text-end"><span t-out="sum(r['this_month'] for r in defaulters)" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td colspan="3"/>
+                            <td class="text-end"><span t-out="sum(r['outstanding'] for r in defaulters)" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td/>
+                        </tr>
+                    </tfoot>
+                </table>
+                <p t-else="" class="text-success-ppt"><strong>No customer is in default. Excellent!</strong></p>
+
+                <div class="ppt-section-title">2. Expected payments - <t t-out="o.next_from.strftime('%B %Y')"/></div>
+                <table t-if="expected" class="ppt-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Due date</th>
+                            <th>Customer</th>
+                            <th>Phone</th>
+                            <th>Property</th>
+                            <th>Plan</th>
+                            <th class="text-end">Expected amount</th>
+                            <th class="text-center">Customer status</th>
+                            <th>Sales manager</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="expected" t-as="r">
+                            <td t-out="r_index + 1"/>
+                            <td><span t-out="r['due_date']" t-options="{'widget': 'date'}"/></td>
+                            <td><strong t-out="r['partner'].name"/></td>
+                            <td t-out="r['partner'].phone or ''"/>
+                            <td t-out="r['property'].display_name"/>
+                            <td t-out="r['plan'].name"/>
+                            <td class="text-end"><strong t-out="r['amount']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td class="text-center"><t t-call="property_payment_tracker.ppt_status_badge"><t t-set="status" t-value="r['plan_status']"/></t></td>
+                            <td t-out="r['manager'].name or ''"/>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="6">Total expected</td>
+                            <td class="text-end"><span t-out="sum(r['amount'] for r in expected)" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td colspan="2"/>
+                        </tr>
+                    </tfoot>
+                </table>
+                <p t-else="" class="ppt-muted">No installment falls due next month.</p>
+
+                <div class="ppt-section-title">3. Payments received - <t t-out="o.date_from.strftime('%B %Y')"/></div>
+                <table t-if="fig['payments']" class="ppt-table">
+                    <thead>
+                        <tr><th>Date</th><th>Receipt No.</th><th>Customer</th><th>Property</th><th>Method</th><th class="text-end">Amount</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="fig['payments']" t-as="pay">
+                            <td><span t-field="pay.date"/></td>
+                            <td t-out="pay.ppt_receipt_number or pay.name"/>
+                            <td t-out="pay.partner_id.name"/>
+                            <td t-out="pay.property_id.display_name or ''"/>
+                            <td t-out="pay.payment_method_line_id.name or pay.journal_id.name"/>
+                            <td class="text-end"><span t-field="pay.amount" t-options="{'widget': 'monetary', 'display_currency': pay.currency_id}"/></td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="5">Total collected</td>
+                            <td class="text-end"><span t-out="fig['collected']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td></tr>
+                    </tfoot>
+                </table>
+                <p t-else="" class="ppt-muted">No payment recorded this month.</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_ppt_director">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.company_id.partner_id.lang or o.env.lang"/>
+                <t t-call="property_payment_tracker.report_ppt_director_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

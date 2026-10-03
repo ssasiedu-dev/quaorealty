@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_property_payment_schedule_list" model="ir.ui.view">
+        <field name="name">property.payment.schedule.list</field>
+        <field name="model">property.payment.schedule</field>
+        <field name="arch" type="xml">
+            <list string="Installments" create="0" decoration-danger="status == 'default'"
+                  decoration-muted="status == 'paid'" default_order="due_date asc" sample="1">
+                <field name="due_date"/>
+                <field name="period_label" string="Period"/>
+                <field name="partner_id"/>
+                <field name="property_id"/>
+                <field name="plan_id" optional="show"/>
+                <field name="project_id" optional="hide"/>
+                <field name="sales_manager_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="description" optional="hide"/>
+                <field name="amount" sum="Total"/>
+                <field name="amount_paid" sum="Total"/>
+                <field name="amount_residual" sum="Total"/>
+                <field name="days_overdue" optional="show" invisible="not days_overdue"/>
+                <field name="last_reminder_date" optional="hide"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'paid'"
+                       decoration-warning="status == 'partially_paid'"
+                       decoration-info="status == 'upcoming'"
+                       decoration-danger="status == 'default'"/>
+                <field name="currency_id" column_invisible="1"/>
+                <button name="action_open_plan" type="object" string="Open Plan" icon="fa-external-link" class="btn-link"/>
+                <button name="action_register_payment" type="object" string="Pay" icon="fa-money" class="btn-link text-success"
+                        invisible="status == 'paid' or plan_state != 'running'"
+                        groups="property_payment_tracker.group_property_manager"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_property_payment_schedule_form" model="ir.ui.view">
+        <field name="name">property.payment.schedule.form</field>
+        <field name="model">property.payment.schedule</field>
+        <field name="arch" type="xml">
+            <form string="Installment">
+                <header>
+                    <button name="action_register_payment" type="object" string="Record Payment" class="btn-primary"
+                            invisible="status == 'paid' or plan_state != 'running'"
+                            groups="property_payment_tracker.group_property_manager"/>
+                    <button name="action_open_plan" type="object" string="Open Plan"/>
+                    <field name="status" widget="statusbar" statusbar_visible="upcoming,partially_paid,paid"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="plan_id" readonly="1"/>
+                            <field name="partner_id"/>
+                            <field name="property_id"/>
+                            <field name="plan_state" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="due_date"/>
+                            <field name="period_label"/>
+                            <field name="description"/>
+                            <field name="amount"/>
+                            <field name="amount_paid"/>
+                            <field name="amount_residual"/>
+                            <field name="date_fully_paid" invisible="not date_fully_paid"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="note"/>
+                        <field name="last_reminder_date"/>
+                        <field name="last_default_notice_date"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_property_payment_schedule_calendar" model="ir.ui.view">
+        <field name="name">property.payment.schedule.calendar</field>
+        <field name="model">property.payment.schedule</field>
+        <field name="arch" type="xml">
+            <calendar string="Payment Calendar" date_start="due_date" color="status" mode="month"
+                      quick_create="0" create="0" event_open_popup="1">
+                <field name="partner_id"/>
+                <field name="property_id"/>
+                <field name="amount_residual" widget="monetary"/>
+                <field name="status" filters="1"/>
+                <field name="sales_manager_id" filters="1" avatar_field="avatar_128"/>
+                <field name="currency_id" invisible="1"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_property_payment_schedule_pivot" model="ir.ui.view">
+        <field name="name">property.payment.schedule.pivot</field>
+        <field name="model">property.payment.schedule</field>
+        <field name="arch" type="xml">
+            <pivot string="Installments Analysis" sample="1">
+                <field name="due_date" interval="month" type="row"/>
+                <field name="status" type="col"/>
+                <field name="amount" type="measure"/>
+                <field name="amount_paid" type="measure"/>
+                <field name="amount_residual" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_property_payment_schedule_graph" model="ir.ui.view">
+        <field name="name">property.payment.schedule.graph</field>
+        <field name="model">property.payment.schedule</field>
+        <field name="arch" type="xml">
+            <graph string="Scheduled vs Paid" type="bar" sample="1">
+                <field name="due_date" interval="month"/>
+                <field name="amount" type="measure"/>
+                <field name="amount_paid" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_property_payment_schedule_search" model="ir.ui.view">
+        <field name="name">property.payment.schedule.search</field>
+        <field name="model">property.payment.schedule</field>
+        <field name="arch" type="xml">
+            <search string="Installments">
+                <field name="partner_id"/>
+                <field name="property_id"/>
+                <field name="plan_id"/>
+                <field name="project_id"/>
+                <field name="sales_manager_id"/>
+                <filter name="running" string="Running Plans" domain="[('plan_state', '=', 'running')]"/>
+                <separator/>
+                <filter name="status_default" string="Default" domain="[('status', '=', 'default')]"/>
+                <filter name="status_partial" string="Partially Paid" domain="[('status', '=', 'partially_paid')]"/>
+                <filter name="status_upcoming" string="Upcoming" domain="[('status', '=', 'upcoming')]"/>
+                <filter name="status_paid" string="Paid" domain="[('status', '=', 'paid')]"/>
+                <filter name="unpaid" string="Not Fully Paid" domain="[('status', '!=', 'paid')]"/>
+                <separator/>
+                <filter name="this_month" string="Due This Month" domain="[('is_due_this_month', '=', True)]"/>
+                <filter name="next_30" string="Due in Next 30 Days"
+                        domain="[('due_date', '&gt;=', context_today().strftime('%Y-%m-%d')), ('due_date', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <filter name="due_date_filter" string="Due Date" date="due_date"/>
+                <group>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_month" string="Due Month" context="{'group_by': 'due_date:month'}"/>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_manager" string="Sales Manager" context="{'group_by': 'sales_manager_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_property_payment_schedule" model="ir.actions.act_window">
+        <field name="name">Installments</field>
+        <field name="res_model">property.payment.schedule</field>
+        <field name="view_mode">list,calendar,pivot,graph,form</field>
+        <field name="context">{'search_default_running': 1, 'search_default_unpaid': 1}</field>
+    </record>
+
+    <record id="action_property_payment_calendar" model="ir.actions.act_window">
+        <field name="name">Payment Calendar</field>
+        <field name="res_model">property.payment.schedule</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="context">{'search_default_running': 1}</field>
+    </record>
+
+    <record id="action_property_payment_upcoming" model="ir.actions.act_window">
+        <field name="name">Upcoming Payments</field>
+        <field name="res_model">property.payment.schedule</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="context">{'search_default_running': 1, 'search_default_next_30': 1, 'search_default_unpaid': 1}</field>
+    </record>
+
+    <record id="action_property_payment_analysis" model="ir.actions.act_window">
+        <field name="name">Collections Analysis</field>
+        <field name="res_model">property.payment.schedule</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_running': 1}</field>
+    </record>
+</odoo>

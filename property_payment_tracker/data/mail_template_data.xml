@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- ============ Payment receipt ============ -->
+        <record id="mail_template_ppt_receipt" model="mail.template">
+            <field name="name">Property Payments: Payment Receipt</field>
+            <field name="model_id" ref="account.model_account_payment"/>
+            <field name="subject">Payment Receipt {{ object.ppt_receipt_number or object.name }} - {{ object.property_id.display_name or object.company_id.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent to the customer with the receipt each time a property payment is recorded</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Ama Mensah</t>,</p>
+    <p>Thank you! We have received your payment of
+        <strong t-out="format_amount(object.amount, object.currency_id) or ''">GH₵ 10,000.00</strong>
+        on <t t-out="format_date(object.date) or ''">05/06/2025</t>
+        for <strong t-out="object.property_id.display_name or ''">Palm Gardens / House 12</strong>.</p>
+    <t t-set="plan" t-value="object.property_plan_id"/>
+    <table t-if="plan" style="border-collapse:collapse;margin:16px 0;width:100%;max-width:480px;">
+        <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Receipt No.</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;font-weight:bold;" t-out="object.ppt_receipt_number or object.name or ''">RCT/2025/00001</td></tr>
+        <tr><td style="padding:6px 10px;">Payment method</td>
+            <td style="padding:6px 10px;text-align:right;" t-out="object.payment_method_line_id.name or object.journal_id.name or ''">Bank Transfer</td></tr>
+        <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Paid to date</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;" t-out="format_amount(plan.amount_paid, plan.currency_id) or ''">GH₵ 50,000.00</td></tr>
+        <tr><td style="padding:6px 10px;">Outstanding balance</td>
+            <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#0e7c86;" t-out="format_amount(plan.amount_outstanding, plan.currency_id) or ''">GH₵ 150,000.00</td></tr>
+        <tr t-if="plan.next_due_date"><td style="padding:6px 10px;background-color:#f3f6f9;">Next payment</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;"><t t-out="format_amount(plan.next_due_amount, plan.currency_id) or ''">GH₵ 10,000.00</t> on <t t-out="format_date(plan.next_due_date) or ''">01/08/2025</t></td></tr>
+    </table>
+    <p>Your official receipt is attached to this email.</p>
+    <p>Kind regards,<br/><t t-out="object.company_id.name or ''">Your Company</t></p>
+</div>
+            </field>
+            <field name="report_template_ids" eval="[(4, ref('property_payment_tracker.action_report_ppt_receipt'))]"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- ============ Customer statement (per plan) ============ -->
+        <record id="mail_template_ppt_statement" model="mail.template">
+            <field name="name">Property Payments: Customer Statement</field>
+            <field name="model_id" ref="property_payment_tracker.model_property_payment_plan"/>
+            <field name="subject">Statement of account - {{ object.property_id.display_name }} ({{ object.name }})</field>
+            <field name="email_from">{{ (object.sales_manager_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Customer statement: payment plan against actual payments</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Ama Mensah</t>,</p>
+    <p>Please find attached your statement of account for
+        <strong t-out="object.property_id.display_name or ''">Palm Gardens / House 12</strong>
+        as at <t t-out="format_date(datetime.date.today()) or ''">02/10/2026</t>.</p>
+    <table style="border-collapse:collapse;margin:16px 0;width:100%;max-width:480px;">
+        <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Contract amount</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;" t-out="format_amount(object.contract_amount, object.currency_id) or ''">GH₵ 200,000.00</td></tr>
+        <tr><td style="padding:6px 10px;">Paid to date</td>
+            <td style="padding:6px 10px;text-align:right;" t-out="format_amount(object.amount_paid, object.currency_id) or ''">GH₵ 50,000.00</td></tr>
+        <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Outstanding</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;font-weight:bold;" t-out="format_amount(object.amount_outstanding, object.currency_id) or ''">GH₵ 150,000.00</td></tr>
+        <tr t-if="object.amount_default"><td style="padding:6px 10px;color:#b42318;">Overdue (in default)</td>
+            <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#b42318;" t-out="format_amount(object.amount_default, object.currency_id) or ''">GH₵ 10,000.00</td></tr>
+    </table>
+    <p>You can also follow your payment schedule online at any time:</p>
+    <p><a t-att-href="object.get_portal_url()" style="background-color:#0e7c86;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">View my payment plan</a></p>
+    <p>Kind regards,<br/><t t-out="object.sales_manager_id.name or object.company_id.name or ''">Sales Manager</t></p>
+</div>
+            </field>
+            <field name="report_template_ids" eval="[(4, ref('property_payment_tracker.action_report_ppt_statement'))]"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- ============ Customer statement (all plans of a customer) ============ -->
+        <record id="mail_template_ppt_partner_statement" model="mail.template">
+            <field name="name">Property Payments: Customer Statement (all properties)</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">Your property statement of account - {{ user.company_id.name }}</field>
+            <field name="email_from">{{ (user.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="description">Statement covering every property of the customer</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear <t t-out="object.name or ''">Ama Mensah</t>,</p>
+    <p>Please find attached your statement of account for your propert<t t-if="object.ppt_plan_count &gt; 1">ies</t><t t-else="">y</t> with us.</p>
+    <table style="border-collapse:collapse;margin:16px 0;width:100%;max-width:480px;">
+        <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Selling price</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;" t-out="format_amount(object.ppt_selling_price, object.ppt_currency_id) or ''">GH₵ 200,000.00</td></tr>
+        <tr><td style="padding:6px 10px;">Payment to date</td>
+            <td style="padding:6px 10px;text-align:right;" t-out="format_amount(object.ppt_paid_to_date, object.ppt_currency_id) or ''">GH₵ 50,000.00</td></tr>
+        <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Outstanding</td>
+            <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;font-weight:bold;" t-out="format_amount(object.ppt_outstanding, object.ppt_currency_id) or ''">GH₵ 150,000.00</td></tr>
+        <tr t-if="object.ppt_default_amount"><td style="padding:6px 10px;color:#b42318;">Default amount</td>
+            <td style="padding:6px 10px;text-align:right;font-weight:bold;color:#b42318;" t-out="format_amount(object.ppt_default_amount, object.ppt_currency_id) or ''">GH₵ 10,000.00</td></tr>
+    </table>
+    <p>Kind regards,<br/><t t-out="user.company_id.name or ''">Your Company</t></p>
+</div>
+            </field>
+            <field name="report_template_ids" eval="[(4, ref('property_payment_tracker.action_report_ppt_partner_statement'))]"/>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- ============ Upcoming payment reminder ============ -->
+        <record id="mail_template_ppt_reminder" model="mail.template">
+            <field name="name">Property Payments: Upcoming Payment Reminder</field>
+            <field name="model_id" ref="property_payment_tracker.model_property_payment_plan"/>
+            <field name="subject">Friendly reminder: payment due {{ format_date(object.next_due_date) if object.next_due_date else '' }} - {{ object.property_id.display_name }}</field>
+            <field name="email_from">{{ (object.sales_manager_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent automatically before an installment is due</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Ama Mensah</t>,</p>
+    <p>This is a friendly reminder that your next payment for
+        <strong t-out="object.property_id.display_name or ''">Palm Gardens / House 12</strong> is coming up.</p>
+    <div style="margin:16px 0;padding:16px;border-radius:8px;background-color:#e8f6f7;border-left:4px solid #0e7c86;max-width:480px;">
+        <div style="font-size:12px;color:#4b5563;text-transform:uppercase;letter-spacing:.5px;">Amount due</div>
+        <div style="font-size:24px;font-weight:bold;color:#0e7c86;" t-out="format_amount(object.next_due_amount, object.currency_id) or ''">GH₵ 10,000.00</div>
+        <div style="margin-top:4px;">on <strong t-out="format_date(object.next_due_date) or ''">01/08/2025</strong></div>
+        <div t-if="object.amount_due" style="margin-top:8px;color:#b42318;">Previous balance still due: <strong t-out="format_amount(object.amount_due, object.currency_id) or ''">GH₵ 0.00</strong></div>
+    </div>
+    <p>Outstanding balance on your property: <strong t-out="format_amount(object.amount_outstanding, object.currency_id) or ''">GH₵ 150,000.00</strong>.</p>
+    <p>If you have already paid, please ignore this message and accept our thanks.</p>
+    <p><a t-att-href="object.get_portal_url()" style="background-color:#0e7c86;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">View my payment schedule</a></p>
+    <p>Kind regards,<br/><t t-out="object.sales_manager_id.name or object.company_id.name or ''">Sales Manager</t></p>
+</div>
+            </field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- ============ Default / overdue notice ============ -->
+        <record id="mail_template_ppt_default_notice" model="mail.template">
+            <field name="name">Property Payments: Overdue (Default) Notice</field>
+            <field name="model_id" ref="property_payment_tracker.model_property_payment_plan"/>
+            <field name="subject">Overdue payment notice - {{ object.property_id.display_name }} ({{ object.name }})</field>
+            <field name="email_from">{{ (object.sales_manager_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent when installments are past due and unpaid</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Ama Mensah</t>,</p>
+    <p>Our records show that the following installment(s) for
+        <strong t-out="object.property_id.display_name or ''">Palm Gardens / House 12</strong> are overdue:</p>
+    <table style="border-collapse:collapse;margin:12px 0;width:100%;max-width:520px;font-size:13px;">
+        <tr style="background-color:#b42318;color:#ffffff;">
+            <th style="padding:6px 10px;text-align:left;">Period</th>
+            <th style="padding:6px 10px;text-align:left;">Due date</th>
+            <th style="padding:6px 10px;text-align:right;">Balance</th>
+        </tr>
+        <t t-foreach="object._get_default_lines()" t-as="line">
+            <tr t-att-style="'background-color:#fdf1f0;' if line_index % 2 == 0 else ''">
+                <td style="padding:6px 10px;" t-out="line.period_label or ''">Jun 2025</td>
+                <td style="padding:6px 10px;" t-out="format_date(line.due_date) or ''">01/06/2025</td>
+                <td style="padding:6px 10px;text-align:right;" t-out="format_amount(line.amount_residual, object.currency_id) or ''">GH₵ 10,000.00</td>
+            </tr>
+        </t>
+        <tr style="font-weight:bold;">
+            <td colspan="2" style="padding:6px 10px;border-top:2px solid #b42318;">Total overdue</td>
+            <td style="padding:6px 10px;text-align:right;border-top:2px solid #b42318;" t-out="format_amount(object.amount_default, object.currency_id) or ''">GH₵ 10,000.00</td>
+        </tr>
+    </table>
+    <p>Kindly arrange payment at your earliest convenience, or contact us to discuss a revised schedule.</p>
+    <p><a t-att-href="object.get_portal_url()" style="background-color:#b42318;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">Review my statement</a></p>
+    <p>Kind regards,<br/><t t-out="object.sales_manager_id.name or object.company_id.name or ''">Sales Manager</t></p>
+</div>
+            </field>
+            <field name="report_template_ids" eval="[(4, ref('property_payment_tracker.action_report_ppt_statement'))]"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- ============ Payment plan confirmation ============ -->
+        <record id="mail_template_ppt_plan" model="mail.template">
+            <field name="name">Property Payments: Payment Plan Confirmation</field>
+            <field name="model_id" ref="property_payment_tracker.model_property_payment_plan"/>
+            <field name="subject">Your payment plan for {{ object.property_id.display_name }} ({{ object.name }})</field>
+            <field name="email_from">{{ (object.sales_manager_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sends the agreed payment schedule to the customer</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Ama Mensah</t>,</p>
+    <p>Thank you for choosing <t t-out="object.company_id.name or ''">Your Company</t>.
+        As agreed with <t t-out="object.sales_manager_id.name or ''">your sales manager</t>, please find attached the payment plan for
+        <strong t-out="object.property_id.display_name or ''">Palm Gardens / House 12</strong>
+        (<t t-out="format_amount(object.contract_amount, object.currency_id) or ''">GH₵ 200,000.00</t>,
+        <t t-out="len(object.line_ids)">8</t> installments).</p>
+    <p><a t-att-href="object.get_portal_url()" style="background-color:#0e7c86;color:#ffffff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">View my payment plan online</a></p>
+    <p>Kind regards,<br/><t t-out="object.sales_manager_id.name or object.company_id.name or ''">Sales Manager</t></p>
+</div>
+            </field>
+            <field name="report_template_ids" eval="[(4, ref('property_payment_tracker.action_report_ppt_plan'))]"/>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- ============ Director monthly report ============ -->
+        <record id="mail_template_ppt_director" model="mail.template">
+            <field name="name">Property Payments: Monthly Director Report</field>
+            <field name="model_id" ref="property_payment_tracker.model_property_monthly_report"/>
+            <field name="subject">{{ object.name }}: {{ object.defaulter_count }} defaulter(s), {{ format_amount(object.expected_next_month, object.currency_id) }} expected next month</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to">{{ ','.join(str(p.id) for p in object.recipient_ids) }}</field>
+            <field name="description">Monthly summary for the directors: defaulters and next month's expected payments</field>
+            <field name="body_html" type="html">
+<div style="margin:0;padding:0;font-size:14px;color:#1f2937;">
+    <p>Dear Director,</p>
+    <p>Here is the property collections summary for <strong t-out="object.date_from.strftime('%B %Y')">October 2026</strong>.</p>
+    <table style="border-collapse:separate;border-spacing:8px;margin:8px -8px;width:100%;max-width:600px;">
+        <tr>
+            <td style="padding:12px;border-radius:8px;background-color:#e8f6f7;width:33%;">
+                <div style="font-size:11px;color:#4b5563;text-transform:uppercase;">Collected this month</div>
+                <div style="font-size:18px;font-weight:bold;color:#0e7c86;" t-out="format_amount(object.collected_this_month, object.currency_id) or ''">GH₵ 80,000</div>
+                <div style="font-size:12px;color:#4b5563;"><t t-out="'%.0f' % object.collection_rate">80</t>% of <t t-out="format_amount(object.expected_this_month, object.currency_id) or ''">GH₵ 100,000</t></div>
+            </td>
+            <td style="padding:12px;border-radius:8px;background-color:#fdf1f0;width:33%;">
+                <div style="font-size:11px;color:#4b5563;text-transform:uppercase;">In default</div>
+                <div style="font-size:18px;font-weight:bold;color:#b42318;" t-out="format_amount(object.total_default, object.currency_id) or ''">GH₵ 25,000</div>
+                <div style="font-size:12px;color:#4b5563;"><t t-out="object.defaulter_count">3</t> customer(s)</div>
+            </td>
+            <td style="padding:12px;border-radius:8px;background-color:#eef2ff;width:33%;">
+                <div style="font-size:11px;color:#4b5563;text-transform:uppercase;">Expected next month</div>
+                <div style="font-size:18px;font-weight:bold;color:#3949ab;" t-out="format_amount(object.expected_next_month, object.currency_id) or ''">GH₵ 120,000</div>
+                <div style="font-size:12px;color:#4b5563;"><t t-out="object.expected_next_count">6</t> installment(s)</div>
+            </td>
+        </tr>
+    </table>
+    <p>The full report with the defaulters list and next month's expected payments is attached.</p>
+    <p>Regards,<br/><t t-out="object.company_id.name or ''">Your Company</t> - Property Payments</p>
+</div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+    </data>
+</odoo>

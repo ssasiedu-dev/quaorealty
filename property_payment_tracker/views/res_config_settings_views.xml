@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_ppt" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.property.tracker</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="95"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Property Payments" string="Property Payments" name="property_payment_tracker"
+                     logo="/property_payment_tracker/static/description/icon.png"
+                     groups="property_payment_tracker.group_property_manager">
+                    <block title="Accounting" name="ppt_accounting">
+                        <setting string="Accounting mode" help="How property sales and installments are booked">
+                            <field name="ppt_accounting_mode" widget="radio"/>
+                        </setting>
+                        <setting string="Property sale product" help="Product (income account, taxes) used on the sale invoice"
+                                 invisible="ppt_accounting_mode != 'invoice'">
+                            <field name="ppt_sale_product_id"/>
+                        </setting>
+                        <setting string="Customer advance account" help="Liability account credited by installments (leave empty to use the customer receivable)"
+                                 invisible="ppt_accounting_mode != 'advance'">
+                            <field name="ppt_advance_account_id" domain="[('account_type', 'in', ('liability_current', 'asset_receivable', 'liability_payable'))]"/>
+                        </setting>
+                        <setting string="Default payment journal" help="Bank or cash journal suggested when recording a payment. The payment method's account on that journal decides which account is debited.">
+                            <field name="ppt_default_journal_id"/>
+                        </setting>
+                        <setting string="Email receipts" help="Tick 'Email receipt' by default when recording a payment">
+                            <field name="ppt_send_receipt_by_email"/>
+                        </setting>
+                    </block>
+                    <block title="Statuses &amp; Reminders" name="ppt_reminders">
+                        <setting string="Grace period" help="Days after the due date before an unpaid installment becomes Default">
+                            <div class="content-group mt-2">
+                                <field name="ppt_grace_days" class="text-center" style="width: 5rem;"/>
+                                <span> days</span>
+                            </div>
+                        </setting>
+                        <setting string="Automatic reminders" help="Email customers before installments fall due and when they are in default">
+                            <field name="ppt_auto_reminder"/>
+                            <div class="content-group mt-2" invisible="not ppt_auto_reminder">
+                                <div class="row">
+                                    <label for="ppt_reminder_days_before" string="Remind" class="col-lg-5 o_light_label"/>
+                                    <div class="col"><field name="ppt_reminder_days_before" class="text-center" style="width: 4rem;"/> days before</div>
+                                </div>
+                                <div class="row">
+                                    <label for="ppt_remind_on_due_date" string="Also on due date" class="col-lg-5 o_light_label"/>
+                                    <field name="ppt_remind_on_due_date"/>
+                                </div>
+                                <div class="row">
+                                    <label for="ppt_overdue_interval" string="Default notice every" class="col-lg-5 o_light_label"/>
+                                    <div class="col"><field name="ppt_overdue_interval" class="text-center" style="width: 4rem;"/> days</div>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Monthly Director Report" name="ppt_director">
+                        <setting string="Recipients" help="Directors who receive the monthly defaulters / expected payments report">
+                            <field name="ppt_director_ids" widget="many2many_tags_email" placeholder="Add directors..."/>
+                        </setting>
+                        <setting string="Send automatically" help="Send the report every month on a fixed day">
+                            <field name="ppt_director_report_auto"/>
+                            <div class="content-group mt-2" invisible="not ppt_director_report_auto">
+                                <span>On day </span>
+                                <field name="ppt_director_report_day" class="text-center" style="width: 4rem;"/>
+                                <span> of each month</span>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_ppt_config_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'property_payment_tracker', 'bin_size': False}</field>
+    </record>
+</odoo>
