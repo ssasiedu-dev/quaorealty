@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_template_new_lead" model="mail.template">
+            <field name="name">CRM: New Lead Notification</field>
+            <field name="model_id" ref="crm.model_crm_lead"/>
+            <field name="subject">New Lead: {{ object.contact_name or object.partner_name or object.name }}</field>
+            <field name="email_from">{{ (object.get_lead_notify_company().email_formatted or user.email_formatted) }}</field>
+            <field name="email_to">{{ object.get_lead_notify_company().lead_notify_email }}</field>
+            <field name="reply_to">{{ object.email_from or '' }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="description">Sent automatically to the sales team when a new lead is created.</field>
+            <field name="body_html" type="html">
+<div style="margin:0; padding:24px 0; background-color:#f4f4f6; font-family:Arial, Helvetica, sans-serif;">
+<t t-set="company" t-value="object.get_lead_notify_company()"/>
+<t t-set="banner" t-value="company.lead_notify_banner_color or '#1f1f2e'"/>
+<t t-set="accent" t-value="company.lead_notify_accent_color or '#c9a96e'"/>
+<table border="0" cellpadding="0" cellspacing="0" width="600" style="width:600px; max-width:100%; margin:0 auto; background-color:#ffffff; border:1px solid #e3e3e8; border-collapse:separate; border-radius:6px; overflow:hidden;">
+
+    <!-- Logo bar -->
+    <tr>
+        <td align="center" t-attf-style="padding:20px 24px; background-color:#ffffff; border-bottom:3px solid {{ accent }};">
+            <img t-if="company.logo" t-att-src="object.get_lead_notify_logo_url()" t-att-alt="company.name" style="max-height:56px; max-width:220px; height:auto; border:0;"/>
+            <div t-else="" style="font-size:20px; font-weight:bold; color:#1f1f2e;" t-out="company.name"/>
+        </td>
+    </tr>
+
+    <!-- Banner -->
+    <tr>
+        <td align="center" t-attf-style="padding:28px 24px; background-color:{{ banner }};">
+            <div t-attf-style="font-size:24px; font-weight:bold; letter-spacing:4px; color:{{ accent }};">NEW LEAD</div>
+            <div style="font-size:13px; color:#d9d9e0; padding-top:6px;">New Enquiry</div>
+        </td>
+    </tr>
+
+    <!-- Contact -->
+    <tr>
+        <td style="padding:26px 30px 8px 30px;">
+            <div style="font-size:19px; font-weight:bold; color:#1f1f2e;" t-out="object.contact_name or object.partner_name or object.name"/>
+            <div t-if="object.contact_name and object.name and object.name != object.contact_name" style="font-size:13px; color:#7a7a85; padding-top:4px;" t-out="object.name"/>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding:8px 30px 16px 30px;">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size:13px; color:#33333d;">
+                <tr>
+                    <td width="150" style="padding:9px 0; color:#7a7a85;">&#128222; Phone</td>
+                    <td style="padding:9px 0;">
+                        <a t-if="object.phone" t-attf-href="tel:{{ object.phone }}" t-attf-style="color:{{ banner }};" t-out="object.phone"/>
+                        <t t-else="">-</t>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:9px 0; color:#7a7a85;">&#9993;&#65039; Email</td>
+                    <td style="padding:9px 0;">
+                        <a t-if="object.email_from" t-attf-href="mailto:{{ object.email_from }}" t-attf-style="color:{{ banner }};" t-out="object.email_from"/>
+                        <t t-else="">-</t>
+                    </td>
+                </tr>
+                <tr t-if="object.partner_name">
+                    <td style="padding:9px 0; color:#7a7a85;">&#127970; Company</td>
+                    <td style="padding:9px 0; font-weight:bold;" t-out="object.partner_name"/>
+                </tr>
+                <tr>
+                    <td style="padding:9px 0; color:#7a7a85;">&#127757; Country</td>
+                    <td style="padding:9px 0; font-weight:bold;" t-out="object.country_id.name or '-'"/>
+                </tr>
+                <tr>
+                    <td style="padding:9px 0; color:#7a7a85;">&#127987; Country Code</td>
+                    <td style="padding:9px 0; font-weight:bold;" t-out="object.country_id.code or '-'"/>
+                </tr>
+                <tr t-if="object.user_id">
+                    <td style="padding:9px 0; color:#7a7a85;">&#128100; Assigned To</td>
+                    <td style="padding:9px 0; font-weight:bold;" t-out="object.user_id.name"/>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+    <!-- Message -->
+    <t t-set="message" t-value="object.get_lead_notify_message()"/>
+    <tr t-if="message">
+        <td style="padding:4px 30px 20px 30px;">
+            <div t-attf-style="background-color:#f7f6f3; border-left:3px solid {{ accent }}; padding:16px 18px;">
+                <div style="font-size:11px; letter-spacing:1px; color:#8a8a95; padding-bottom:6px;">MESSAGE</div>
+                <div style="font-size:13px; line-height:20px; color:#33333d; white-space:pre-line;" t-out="message"/>
+            </div>
+        </td>
+    </tr>
+
+    <!-- Marketing info -->
+    <tr>
+        <td style="padding:0 30px;"><div style="border-top:1px solid #ececf0;"></div></td>
+    </tr>
+    <tr>
+        <td style="padding:18px 30px 8px 30px;">
+            <div style="font-size:11px; letter-spacing:1px; color:#8a8a95; padding-bottom:6px;">MARKETING INFO</div>
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size:13px; color:#33333d; table-layout:fixed;">
+                <tr>
+                    <td width="150" style="padding:8px 0; color:#7a7a85; vertical-align:top;">Source</td>
+                    <td style="padding:8px 0; font-weight:bold;" t-out="object.source_id.name or '-'"/>
+                </tr>
+                <tr>
+                    <td style="padding:8px 0; color:#7a7a85; vertical-align:top;">Medium</td>
+                    <td style="padding:8px 0; font-weight:bold;" t-out="object.medium_id.name or '-'"/>
+                </tr>
+                <tr>
+                    <td style="padding:8px 0; color:#7a7a85; vertical-align:top;">Campaign</td>
+                    <td style="padding:8px 0; font-weight:bold;" t-out="object.campaign_id.name or '-'"/>
+                </tr>
+                <tr t-foreach="object.get_lead_notify_extra_rows()" t-as="row">
+                    <td style="padding:8px 0; color:#7a7a85; vertical-align:top;" t-out="row[0]"/>
+                    <td style="padding:8px 0; font-weight:bold; word-break:break-all; word-wrap:break-word;">
+                        <a t-if="row[2]" t-att-href="row[1]" t-attf-style="color:{{ banner }}; font-weight:normal;" t-out="row[1]"/>
+                        <t t-else="" t-out="row[1]"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:8px 0; color:#7a7a85; vertical-align:top;">Submitted</td>
+                    <td style="padding:8px 0; font-weight:bold;" t-out="object.get_lead_notify_submitted()"/>
+                </tr>
+            </table>
+        </td>
+    </tr>
+
+    <!-- Button -->
+    <tr>
+        <td align="center" style="padding:18px 30px 28px 30px;">
+            <a t-att-href="object.get_lead_notify_backend_url()" t-attf-style="display:inline-block; background-color:{{ banner }}; color:#ffffff; text-decoration:none; font-size:13px; font-weight:bold; padding:12px 26px; border-radius:4px;">Open Lead in Odoo</a>
+            <div style="font-size:11px; color:#9a9aa5; padding-top:10px;">Odoo reference: Lead ID <t t-out="object.id"/></div>
+        </td>
+    </tr>
+
+    <!-- Footer -->
+    <tr>
+        <td align="center" style="padding:16px 24px; background-color:#f4f4f6; font-size:11px; color:#8a8a95; border-top:1px solid #ececf0;">
+            <t t-out="company.name"/> | This is an automated notification
+        </td>
+    </tr>
+</table>
+</div>
+            </field>
+        </record>
+    </data>
+</odoo>
