@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <record id="module_category_next" model="ir.module.category">
+            <field name="name">NEXT Property Management</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <!-- Odoo 19 removed res.groups.category_id: the Users form now groups
+             groups into sections via res.groups.privilege (category_id lives
+             there instead). One privilege per independent role gives each a
+             its own row under the "NEXT Property Management" section;
+             Housekeeping Staff/Supervisor share a privilege so they render as
+             a single two-level dropdown. -->
+
+        <record id="privilege_next_front_desk" model="res.groups.privilege">
+            <field name="name">Front Desk</field>
+            <field name="category_id" ref="module_category_next"/>
+        </record>
+        <record id="privilege_next_housekeeping" model="res.groups.privilege">
+            <field name="name">Housekeeping</field>
+            <field name="category_id" ref="module_category_next"/>
+        </record>
+        <record id="privilege_next_maintenance" model="res.groups.privilege">
+            <field name="name">Maintenance</field>
+            <field name="category_id" ref="module_category_next"/>
+        </record>
+        <record id="privilege_next_owner" model="res.groups.privilege">
+            <field name="name">Owner</field>
+            <field name="category_id" ref="module_category_next"/>
+        </record>
+        <record id="privilege_next_accountant" model="res.groups.privilege">
+            <field name="name">Accounting</field>
+            <field name="category_id" ref="module_category_next"/>
+        </record>
+        <record id="privilege_next_manager" model="res.groups.privilege">
+            <field name="name">Management</field>
+            <field name="category_id" ref="module_category_next"/>
+        </record>
+
+        <!-- Guest (portal) reuses base.group_portal; no custom group needed. -->
+
+        <record id="group_next_front_desk" model="res.groups">
+            <field name="name">Front Desk Staff</field>
+            <field name="privilege_id" ref="privilege_next_front_desk"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <!-- Housekeeping Staff and Maintenance Officer are the lightweight,
+             worker-portal tier (see next_housekeeping/next_maintenance's
+             /my/worker/* pages) and deliberately carry NO Odoo "Role"
+             implication at all - neither base.group_user nor
+             base.group_portal. Odoo's Internal/Portal/Public roles are
+             mutually exclusive on a single user, and Supervisor (below)
+             implies this same group while also needing base.group_user -
+             if this group forced base.group_portal, that would transitively
+             force Portal onto every Supervisor and Manager too, which
+             directly conflicts with their base.group_user and breaks module
+             upgrades ("cannot be in exclusive groups 'Role / User',
+             'Role / Portal'"). Instead, a worker's role (Internal vs
+             Portal) is chosen the normal Odoo way when their account is
+             created (Settings > Users > Portal Access, or just leaving them
+             as a plain Internal User), independently of ticking this
+             group - this group only grants the functional
+             ACL/kanban-assignment permissions, for either kind of account. -->
+        <record id="group_next_housekeeping" model="res.groups">
+            <field name="name">Housekeeping Staff</field>
+            <field name="privilege_id" ref="privilege_next_housekeeping"/>
+        </record>
+
+        <record id="group_next_housekeeping_supervisor" model="res.groups">
+            <field name="name">Housekeeping Supervisor</field>
+            <field name="privilege_id" ref="privilege_next_housekeeping"/>
+            <field name="implied_ids" eval="[(4, ref('group_next_housekeeping')), (4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_next_maintenance_officer" model="res.groups">
+            <field name="name">Maintenance Officer</field>
+            <field name="privilege_id" ref="privilege_next_maintenance"/>
+        </record>
+
+        <record id="group_next_maintenance_supervisor" model="res.groups">
+            <field name="name">Maintenance Supervisor</field>
+            <field name="privilege_id" ref="privilege_next_maintenance"/>
+            <field name="implied_ids" eval="[(4, ref('group_next_maintenance_officer')), (4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_next_property_owner" model="res.groups">
+            <field name="name">Property Owner</field>
+            <field name="privilege_id" ref="privilege_next_owner"/>
+            <!-- No implied_ids here, deliberately: a Role (Internal User vs.
+                 Portal vs. Public) is mutually exclusive, so this group must
+                 never force one onto an account - the account's own Role
+                 (almost always Portal, per the cost-saving "owners are
+                 customers with portal access, not licensed users" policy)
+                 decides that independently. This mirrors group_next_housekeeping/
+                 group_next_maintenance_officer above. Ticking this group never
+                 has to be done by hand any more either - res.partner syncs it
+                 automatically from is_property_owner; see res_partner.py. -->
+        </record>
+
+        <record id="group_next_accountant" model="res.groups">
+            <field name="name">Accountant</field>
+            <field name="privilege_id" ref="privilege_next_accountant"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_next_manager" model="res.groups">
+            <field name="name">Hotel Manager/Admin</field>
+            <field name="privilege_id" ref="privilege_next_manager"/>
+            <field name="implied_ids" eval="[(4, ref('group_next_front_desk')),
+                                              (4, ref('group_next_housekeeping_supervisor')),
+                                              (4, ref('group_next_maintenance_supervisor')),
+                                              (4, ref('group_next_accountant'))]"/>
+        </record>
+
+    </data>
+</odoo>
