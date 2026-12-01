@@ -30,7 +30,7 @@ class ResPartner(models.Model):
 
     @api.depends_context('company')
     def _compute_ppt_figures(self):
-        currency = self.env.company.currency_id
+        report_currency = self.env.company._ppt_currency()
         Plan = self.env['property.payment.plan']
         plans_by_partner = {}
         if self.ids:
@@ -45,12 +45,14 @@ class ResPartner(models.Model):
         rank = {'default': 4, 'partially_paid': 3, 'upcoming': 2, 'paid': 1}
         for partner in self:
             plans = plans_by_partner.get(partner.id, Plan)
+            # one currency for all the customer's plans -> show it as is, otherwise convert
+            currency = plans.currency_id if len(plans.currency_id) == 1 else report_currency
             partner.ppt_currency_id = currency
-            partner.ppt_selling_price = sum(plans.mapped('contract_amount'))
-            partner.ppt_paid_to_date = sum(plans.mapped('amount_paid'))
-            partner.ppt_outstanding = sum(plans.mapped('amount_outstanding'))
-            partner.ppt_default_amount = sum(plans.mapped('amount_default'))
-            partner.ppt_due_amount = sum(plans.mapped('amount_due'))
+            partner.ppt_selling_price = plans._ppt_sum('contract_amount', currency)
+            partner.ppt_paid_to_date = plans._ppt_sum('amount_paid', currency)
+            partner.ppt_outstanding = plans._ppt_sum('amount_outstanding', currency)
+            partner.ppt_default_amount = plans._ppt_sum('amount_default', currency)
+            partner.ppt_due_amount = plans._ppt_sum('amount_due', currency)
             dates = [d for d in plans.mapped('next_due_date') if d]
             partner.ppt_next_due_date = min(dates) if dates else False
             statuses = [s for s in plans.mapped('payment_status') if s]

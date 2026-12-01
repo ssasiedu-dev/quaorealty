@@ -22,7 +22,11 @@ class PropertyMonthlyReport(models.Model):
 
     name = fields.Char(compute='_compute_name', store=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
-    currency_id = fields.Many2one(related='company_id.currency_id')
+    currency_id = fields.Many2one(
+        'res.currency', string="Report Currency", required=True,
+        default=lambda self: self.env.company._ppt_currency(),
+        help="All totals are converted into this currency (plans in other currencies at today's rate, "
+             "payments at the rate used when they were received).")
     period = fields.Date(string="Month", required=True,
                          default=lambda self: fields.Date.context_today(self).replace(day=1),
                          help="Any date in the month being reported.")
@@ -72,8 +76,9 @@ class PropertyMonthlyReport(models.Model):
         """One row per plan currently in default, largest default first."""
         self.ensure_one()
         rows = []
+        cur = self.currency_id
         plans = self._plans().filtered(lambda p: p.payment_status == 'default')
-        for plan in plans.sorted('amount_default', reverse=True):
+        for plan in plans:
             lines = plan._get_default_lines()
             this_month = lines.filtered(lambda l: self.date_from <= l.due_date <= self.date_to)
             rows.append({
@@ -81,15 +86,18 @@ class PropertyMonthlyReport(models.Model):
                 'partner': plan.partner_id,
                 'property': plan.property_id,
                 'installments': len(lines),
-                'amount': plan.amount_default,
-                'this_month': sum(this_month.mapped('amount_residual')),
+                'amount': plan._ppt_convert(plan.amount_default, cur),
+                'amount_plan_ccy': plan.amount_default,
+                'plan_currency': plan.currency_id,
+                'this_month': plan._ppt_convert(sum(this_month.mapped('amount_residual')), cur),
                 'new_this_month': bool(this_month) and len(this_month) == len(lines),
                 'oldest': plan.oldest_default_date,
                 'days': plan.days_in_default,
                 'last_payment': plan.last_payment_date,
-                'outstanding': plan.amount_outstanding,
+                'outstanding': plan._ppt_convert(plan.amount_outstanding, cur),
                 'manager': plan.sales_manager_id,
             })
+        rows.sort(key=lambda r: r['amount'], reverse=True)
         return rows
 
     def _get_expected_next_month(self):
@@ -101,7 +109,8 @@ class PropertyMonthlyReport(models.Model):
         ], order='due_date asc, id asc')
         return [{
             'line': line, 'plan': line.plan_id, 'partner': line.partner_id, 'property': line.property_id,
-            'due_date': line.due_date, 'amount': line.amount_residual,
+            'due_date': line.due_date, 'amount': line.plan_id._ppt_convert(line.amount_residual, self.currency_id),
+            'amount_plan_ccy': line.amount_residual, 'plan_currency': line.currency_id,
             'plan_status': line.plan_id.payment_status, 'manager': line.sales_manager_id,
         } for line in lines]
 
@@ -113,18 +122,19 @@ class PropertyMonthlyReport(models.Model):
         payments = self.env['account.payment'].search([
             ('property_plan_id', 'in', plans.ids), ('state', 'in', VALID_PAYMENT_STATES),
             ('date', '>=', self.date_from), ('date', '<=', self.date_to)])
-        currency = self.company_id.currency_id
-        collected = sum(p.currency_id._convert(p.amount, currency, self.company_id, p.date) for p in payments)
-        expected = sum(lines.mapped('amount'))
+        currency = self.currency_id
+        collected = sum(p.property_plan_id._ppt_convert(p.ppt_plan_amount, currency, p.date) for p in payments)
+        expected = sum(l.plan_id._ppt_convert(l.amount, currency) for l in lines)
         return {
             'expected': expected,
             'collected': collected,
             'rate': (100.0 * collected / expected) if expected else 0.0,
             'payments': payments.sorted(lambda p: (p.date, p.id)),
-            'outstanding': sum(plans.mapped('amount_outstanding')),
-            'contract': sum(plans.mapped('contract_amount')),
-            'paid': sum(plans.mapped('amount_paid')),
+            'outstanding': plans._ppt_sum('amount_outstanding', currency),
+            'contract': plans._ppt_sum('contract_amount', currency),
+            'paid': plans._ppt_sum('amount_paid', currency),
             'plans': plans,
+            'multi_currency': bool(plans.currency_id - currency),
         }
 
     def action_refresh(self):
@@ -143,6 +153,12 @@ class PropertyMonthlyReport(models.Model):
                 'expected_next_count': len(expected),
             })
         return True
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'currency_id' in vals:
+            self.action_refresh()  # snapshot figures are stored in the report currency
+        return res
 
     # ------------------------------------------------------------------
     # Actions
@@ -193,6 +209,7 @@ class PropertyMonthlyReport(models.Model):
                 continue
             report = self.with_company(company).create({
                 'company_id': company.id, 'period': today, 'auto_generated': True,
+                'currency_id': company._ppt_currency().id,
                 'recipient_ids': [(6, 0, company.ppt_director_ids.ids)],
             })
             report.action_send()

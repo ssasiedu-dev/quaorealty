@@ -45,6 +45,11 @@
                             <div class="ppt-amount-box">
                                 <div class="k">Amount Received</div>
                                 <div class="v" t-field="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                                <t t-if="o.ppt_is_foreign">
+                                    <div class="k" style="margin-top: 6px;">Credited to your account</div>
+                                    <div class="v" style="font-size: 1.05em;" t-out="o.ppt_plan_amount" t-options="{'widget': 'monetary', 'display_currency': o.ppt_plan_currency_id}"/>
+                                    <div class="ppt-muted">Rate: <t t-out="o._ppt_rate_label()"/></div>
+                                </t>
                             </div>
                         </td>
                     </tr>

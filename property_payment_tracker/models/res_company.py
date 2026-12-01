@@ -5,6 +5,11 @@ from odoo import api, fields, models
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
+    ppt_currency_id = fields.Many2one(
+        'res.currency', string="Property Pricing Currency",
+        help="Currency in which properties are priced by default (e.g. USD), and in which the "
+             "dashboard, director report and customer totals are shown. Leave empty to use the "
+             "company currency. Each property and payment plan can still use its own currency.")
     ppt_grace_days = fields.Integer(
         string="Grace Period (days)", default=0,
         help="Number of days after the due date before an unpaid installment "
@@ -41,6 +46,11 @@ class ResCompany(models.Model):
              "automatically (capped to the last day of short months).")
     ppt_director_report_auto = fields.Boolean(
         string="Send Director Report Automatically", default=True)
+
+    def _ppt_currency(self):
+        """Pricing / reporting currency of the property module for this company."""
+        self.ensure_one()
+        return self.ppt_currency_id or self.currency_id
 
     @api.model
     def _ppt_set_default_sale_product(self):
