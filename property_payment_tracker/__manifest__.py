@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Property Payment Tracker',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.1.1',
     'category': 'Accounting/Accounting',
     'summary': 'Flexible property payment plans, receipts, customer statements, '
                'default tracking, reminders and director reports.',

@@ -45,12 +45,8 @@
                             <field name="bathrooms"/>
                         </group>
                         <group string="Sale">
-                            <label for="selling_price"/>
-                            <div class="o_row">
-                                <field name="selling_price" class="fs-5 fw-bold"/>
-                                <field name="currency_id" options="{'no_create': True, 'no_open': True}"
-                                       class="oe_inline" style="max-width: 6rem;"/>
-                            </div>
+                            <field name="currency_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="selling_price" class="fs-5 fw-bold"/>
                             <field name="partner_id" widget="res_partner_many2one"
                                    context="{'res_partner_search_mode': 'customer'}"/>
                             <field name="sales_manager_id" widget="many2one_avatar_user"/>
