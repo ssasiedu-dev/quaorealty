@@ -45,12 +45,17 @@
                             <field name="bathrooms"/>
                         </group>
                         <group string="Sale">
-                            <field name="selling_price" class="fs-5 fw-bold"/>
+                            <label for="selling_price"/>
+                            <div class="o_row">
+                                <field name="selling_price" class="fs-5 fw-bold"/>
+                                <field name="currency_id" options="{'no_create': True, 'no_open': True}"
+                                       class="oe_inline" style="max-width: 6rem;"/>
+                            </div>
                             <field name="partner_id" widget="res_partner_many2one"
                                    context="{'res_partner_search_mode': 'customer'}"/>
                             <field name="sales_manager_id" widget="many2one_avatar_user"/>
                             <field name="company_id" groups="base.group_multi_company"/>
-                            <field name="currency_id" invisible="1"/>
+                            <field name="plan_currency_id" invisible="1"/>
                         </group>
                     </group>
                     <group string="Payment Position" invisible="not active_plan_id">
@@ -110,6 +115,7 @@
                 <field name="type_id" optional="show"/>
                 <field name="partner_id"/>
                 <field name="selling_price" sum="Total"/>
+                <field name="currency_id" optional="show" options="{'no_open': True}"/>
                 <field name="amount_paid" optional="show"/>
                 <field name="amount_outstanding" optional="show"/>
                 <field name="payment_progress" widget="progressbar" optional="show"/>
@@ -121,7 +127,7 @@
                 <field name="state" widget="badge"
                        decoration-success="state == 'sold'" decoration-warning="state == 'reserved'"
                        decoration-info="state == 'available'"/>
-                <field name="currency_id" column_invisible="1"/>
+                <field name="plan_currency_id" column_invisible="1"/>
             </list>
         </field>
     </record>
@@ -132,6 +138,7 @@
         <field name="arch" type="xml">
             <kanban sample="1" default_group_by="state" class="o_ppt_property_kanban">
                 <field name="currency_id"/>
+                <field name="plan_currency_id"/>
                 <field name="state"/>
                 <field name="active_plan_id"/>
                 <templates>
@@ -192,6 +199,8 @@
                     <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
                     <filter name="group_type" string="Type" context="{'group_by': 'type_id'}"/>
                     <filter name="group_state" string="Availability" context="{'group_by': 'state'}"/>
+                    <filter name="group_currency" string="Currency" context="{'group_by': 'currency_id'}"
+                            groups="base.group_multi_currency"/>
                 </group>
                 <searchpanel>
                     <field name="project_id" icon="fa-building" enable_counters="1"/>

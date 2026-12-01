@@ -25,6 +25,8 @@
                         </group>
                         <group>
                             <field name="recipient_ids" widget="many2many_tags_email"/>
+                            <field name="currency_id" readonly="state == 'sent'"
+                                   options="{'no_create': True, 'no_open': True}"/>
                             <field name="sent_date" invisible="not sent_date"/>
                             <field name="report_attachment_id" invisible="not report_attachment_id"/>
                             <field name="auto_generated" invisible="not auto_generated"/>
@@ -55,7 +57,6 @@
                             <field name="portfolio_outstanding" class="o_ppt_card_value" nolabel="1"/>
                         </div>
                     </div>
-                    <field name="currency_id" invisible="1"/>
                 </sheet>
                 <chatter/>
             </form>

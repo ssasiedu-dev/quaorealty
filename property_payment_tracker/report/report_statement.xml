@@ -69,6 +69,7 @@
         </table>
 
         <t t-set="payments" t-value="plan._get_posted_payments()"/>
+        <t t-set="has_fx" t-value="any(payments.mapped('ppt_is_foreign'))"/>
         <div class="ppt-section-title">Payments Received</div>
         <table t-if="payments" class="ppt-table">
             <thead>
@@ -79,6 +80,8 @@
                     <th>Received In</th>
                     <th>Reference</th>
                     <th class="text-end">Amount</th>
+                    <th t-if="has_fx">Rate</th>
+                    <th t-if="has_fx" class="text-end">Credited (<t t-out="plan.currency_id.name"/>)</th>
                 </tr>
             </thead>
             <tbody>
@@ -89,11 +92,13 @@
                     <td t-out="pay.journal_id.name"/>
                     <td t-out="pay.payment_reference or ''"/>
                     <td class="text-end"><span t-field="pay.amount" t-options="{'widget': 'monetary', 'display_currency': pay.currency_id}"/></td>
+                    <td t-if="has_fx" class="ppt-muted" t-out="pay._ppt_rate_label() or '-'"/>
+                    <td t-if="has_fx" class="text-end"><span t-out="pay.ppt_plan_amount" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="5">Total received</td>
+                    <td t-att-colspan="7 if has_fx else 5">Total received</td>
                     <td class="text-end"><span t-out="plan.amount_paid" t-options="{'widget': 'monetary', 'display_currency': plan.currency_id}"/></td>
                 </tr>
             </tfoot>

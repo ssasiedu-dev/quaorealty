@@ -3,7 +3,7 @@ import base64
 import io
 import logging
 
-from odoo import _, Command, fields, models
+from odoo import _, api, Command, fields, models
 from odoo.tools import format_amount
 
 _logger = logging.getLogger(__name__)
@@ -23,8 +23,70 @@ class AccountPayment(models.Model):
     ppt_note = fields.Char(string="Payment Note")
     ppt_received_by_id = fields.Many2one('res.users', string="Received By", copy=False,
                                          default=lambda self: self.env.user)
+    ppt_plan_currency_id = fields.Many2one(related='property_plan_id.currency_id', string="Plan Currency")
+    ppt_manual_rate = fields.Float(
+        string="Agreed Exchange Rate", digits=(12, 6), copy=False,
+        help="Rate confirmed with the customer when the money was received: units of the payment "
+             "currency for one unit of the plan currency (e.g. 1 USD = 15.50 GHS). "
+             "Leave empty to use Odoo's rate on the payment date.")
+    ppt_exchange_rate = fields.Float(
+        string="Exchange Rate", digits=(12, 6), compute='_compute_ppt_exchange_rate', store=True,
+        help="Rate used to credit the plan: units of the payment currency for one unit of the plan currency.")
+    ppt_plan_amount = fields.Monetary(
+        string="Credited to Plan", currency_field='ppt_plan_currency_id', copy=False,
+        compute='_compute_ppt_plan_amount', store=True,
+        help="Amount of this payment counted towards the payment plan, in the plan currency.")
+    ppt_is_foreign = fields.Boolean(compute='_compute_ppt_plan_amount', store=True,
+                                    string="Paid in Another Currency")
     ppt_balance_after = fields.Monetary(string="Balance After Payment", copy=False, readonly=True,
-                                        currency_field='currency_id')
+                                        currency_field='ppt_plan_currency_id')
+
+    @api.depends('currency_id', 'date', 'ppt_manual_rate', 'property_plan_id.currency_id', 'company_id')
+    def _compute_ppt_exchange_rate(self):
+        for pay in self:
+            plan_ccy = pay.property_plan_id.currency_id
+            if not plan_ccy or not pay.currency_id or plan_ccy == pay.currency_id:
+                pay.ppt_exchange_rate = 1.0
+            elif pay.ppt_manual_rate > 0:
+                pay.ppt_exchange_rate = pay.ppt_manual_rate
+            else:
+                pay.ppt_exchange_rate = self.env['res.currency']._get_conversion_rate(
+                    plan_ccy, pay.currency_id, pay.company_id or self.env.company,
+                    pay.date or fields.Date.context_today(pay))
+
+    @api.depends('amount', 'currency_id', 'ppt_exchange_rate', 'property_plan_id.currency_id')
+    def _compute_ppt_plan_amount(self):
+        for pay in self:
+            plan_ccy = pay.property_plan_id.currency_id
+            if not plan_ccy:
+                pay.ppt_plan_amount = 0.0
+                pay.ppt_is_foreign = False
+            elif pay.currency_id == plan_ccy:
+                pay.ppt_plan_amount = pay.amount
+                pay.ppt_is_foreign = False
+            else:
+                rate = pay.ppt_exchange_rate or 1.0
+                pay.ppt_plan_amount = plan_ccy.round(pay.amount / rate)
+                pay.ppt_is_foreign = True
+
+    def _ppt_rate_label(self):
+        """'1 USD = 15.500000 GHS' style text for receipts and statements."""
+        self.ensure_one()
+        if not self.ppt_is_foreign:
+            return ''
+        return '1 %s = %s %s' % (self.ppt_plan_currency_id.name,
+                                 ('%.6f' % self.ppt_exchange_rate).rstrip('0').rstrip('.'),
+                                 self.currency_id.name)
+
+    def _ppt_amount_text(self):
+        """Amount received, plus what it is worth in the plan currency when paid in another currency."""
+        self.ensure_one()
+        text = format_amount(self.env, self.amount, self.currency_id)
+        if self.ppt_is_foreign:
+            text += _(" (= %(plan)s at %(rate)s)",
+                      plan=format_amount(self.env, self.ppt_plan_amount, self.ppt_plan_currency_id),
+                      rate=self._ppt_rate_label())
+        return text
 
     def _ppt_reconcile_with_invoice(self):
         """Match the payment with the plan's invoice so the invoice shows as (partially) paid."""
@@ -52,7 +114,7 @@ class AccountPayment(models.Model):
     def write(self, vals):
         plans_before = self.property_plan_id
         res = super().write(vals)
-        if {'state', 'amount', 'property_plan_id', 'date'} & set(vals):
+        if {'state', 'amount', 'property_plan_id', 'date', 'currency_id', 'ppt_manual_rate'} & set(vals):
             plans = plans_before | self.property_plan_id
             if plans:
                 if vals.get('state') in ('in_process', 'paid'):
@@ -87,8 +149,7 @@ class AccountPayment(models.Model):
             return {}
         payments = plan._get_posted_payments()
         upto = payments.filtered(lambda p: (p.date, p.id) <= (self.date, self.id))
-        paid_to_date = sum(
-            p.currency_id._convert(p.amount, plan.currency_id, plan.company_id, p.date) for p in upto)
+        paid_to_date = sum(upto.mapped('ppt_plan_amount'))
         balance = max(plan.contract_amount - paid_to_date, 0.0)
         open_lines = plan._get_open_lines()
         nxt = open_lines.filtered(lambda l: l.due_date >= fields.Date.context_today(self))[:1] or open_lines[:1]
@@ -98,6 +159,9 @@ class AccountPayment(models.Model):
             'balance': balance,
             'next_line': nxt,
             'amount_words': self._ppt_amount_in_words(),
+            'is_foreign': self.ppt_is_foreign,
+            'plan_amount': self.ppt_plan_amount,
+            'rate_label': self._ppt_rate_label(),
             'progress': (100.0 * paid_to_date / plan.contract_amount) if plan.contract_amount else 0.0,
         }
 

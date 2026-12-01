@@ -16,6 +16,13 @@
                        readonly="state not in ('draft', 'in_process')"
                        options="{'no_create': True}"/>
                 <field name="property_id" invisible="not property_plan_id"/>
+                <field name="ppt_plan_currency_id" invisible="1"/>
+                <field name="ppt_is_foreign" invisible="1"/>
+                <field name="ppt_manual_rate" invisible="not ppt_is_foreign"
+                       readonly="state not in ('draft', 'in_process')"
+                       placeholder="Odoo rate"/>
+                <field name="ppt_exchange_rate" invisible="not ppt_is_foreign"/>
+                <field name="ppt_plan_amount" invisible="not property_plan_id"/>
                 <field name="ppt_receipt_number" invisible="not ppt_receipt_number"/>
                 <field name="ppt_note" invisible="not property_plan_id"/>
                 <field name="ppt_received_by_id" invisible="not property_plan_id" widget="many2one_avatar_user"/>
@@ -39,10 +46,13 @@
                 <field name="payment_method_line_id" optional="show"/>
                 <field name="payment_reference" optional="hide"/>
                 <field name="ppt_received_by_id" widget="many2one_avatar_user" optional="show"/>
-                <field name="amount" sum="Total"/>
+                <field name="amount" string="Amount Received"/>
+                <field name="currency_id" string="Currency" optional="show" options="{'no_open': True}"/>
+                <field name="ppt_exchange_rate" string="Rate" optional="hide"/>
+                <field name="ppt_plan_amount" optional="show"/>
+                <field name="ppt_plan_currency_id" column_invisible="1"/>
                 <field name="state" widget="badge" decoration-success="state == 'paid'"
                        decoration-info="state == 'in_process'" decoration-muted="state == 'canceled'"/>
-                <field name="currency_id" column_invisible="1"/>
                 <button name="action_ppt_print_receipt" type="object" string="Receipt" icon="fa-print" class="btn-link"
                         invisible="state in ('draft', 'canceled')"/>
             </list>

@@ -24,6 +24,9 @@
             <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;font-weight:bold;" t-out="object.ppt_receipt_number or object.name or ''">RCT/2025/00001</td></tr>
         <tr><td style="padding:6px 10px;">Payment method</td>
             <td style="padding:6px 10px;text-align:right;" t-out="object.payment_method_line_id.name or object.journal_id.name or ''">Bank Transfer</td></tr>
+        <tr t-if="object.ppt_is_foreign"><td style="padding:6px 10px;">Credited to your account</td>
+            <td style="padding:6px 10px;text-align:right;"><t t-out="format_amount(object.ppt_plan_amount, plan.currency_id) or ''">$ 1,000.00</t>
+                <div style="font-size:12px;color:#6b7280;" t-out="object._ppt_rate_label() or ''">1 USD = 15.5 GHS</div></td></tr>
         <tr><td style="padding:6px 10px;background-color:#f3f6f9;">Paid to date</td>
             <td style="padding:6px 10px;background-color:#f3f6f9;text-align:right;" t-out="format_amount(plan.amount_paid, plan.currency_id) or ''">GH₵ 50,000.00</td></tr>
         <tr><td style="padding:6px 10px;">Outstanding balance</td>

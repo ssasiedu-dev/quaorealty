@@ -3,7 +3,7 @@
     <template id="report_ppt_director_document">
         <t t-call="web.external_layout">
             <t t-set="o" t-value="o.with_context(lang=lang)"/>
-            <t t-set="cur" t-value="o.company_id.currency_id"/>
+            <t t-set="cur" t-value="o.currency_id"/>
             <t t-set="fig" t-value="o._get_this_month_figures()"/>
             <t t-set="defaulters" t-value="o._get_defaulters()"/>
             <t t-set="expected" t-value="o._get_expected_next_month()"/>
@@ -18,10 +18,15 @@
                             <table class="ppt-refbox" style="margin-left: auto;">
                                 <tr><td class="lbl">Prepared on</td><td class="val"><span t-out="context_timestamp(datetime.datetime.now()).date()" t-options="{'widget': 'date'}"/></td></tr>
                                 <tr><td class="lbl">Active plans</td><td class="val" t-out="len(fig['plans'])"/></tr>
+                                <tr><td class="lbl">Currency</td><td class="val" t-out="cur.name"/></tr>
                             </table>
                         </td>
                     </tr>
                 </table>
+                <p t-if="fig.get('multi_currency')" class="ppt-muted" style="margin: 2px 0 6px 0;">
+                    All amounts in <t t-out="cur.name"/>. Plans priced in another currency are converted at today's rate;
+                    payments at the rate used when they were received.
+                </p>
 
                 <table class="ppt-cards">
                     <tr>
@@ -77,7 +82,8 @@
                             <td t-out="r['partner'].phone or ''"/>
                             <td t-out="r['property'].display_name"/>
                             <td class="text-center" t-out="r['installments']"/>
-                            <td class="text-end text-danger-ppt"><strong t-out="r['amount']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td class="text-end text-danger-ppt"><strong t-out="r['amount']" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                                <div t-if="r['plan_currency'] != cur" class="ppt-muted" t-out="r['amount_plan_ccy']" t-options="{'widget': 'monetary', 'display_currency': r['plan_currency']}"/></td>
                             <td class="text-end"><span t-out="r['this_month']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
                             <td><span t-out="r['oldest']" t-options="{'widget': 'date'}"/></td>
                             <td class="text-end" t-out="r['days']"/>
@@ -122,7 +128,8 @@
                             <td t-out="r['partner'].phone or ''"/>
                             <td t-out="r['property'].display_name"/>
                             <td t-out="r['plan'].name"/>
-                            <td class="text-end"><strong t-out="r['amount']" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                            <td class="text-end"><strong t-out="r['amount']" t-options="{'widget': 'monetary', 'display_currency': cur}"/>
+                                <div t-if="r['plan_currency'] != cur" class="ppt-muted" t-out="r['amount_plan_ccy']" t-options="{'widget': 'monetary', 'display_currency': r['plan_currency']}"/></td>
                             <td class="text-center"><t t-call="property_payment_tracker.ppt_status_badge"><t t-set="status" t-value="r['plan_status']"/></t></td>
                             <td t-out="r['manager'].name or ''"/>
                         </tr>
