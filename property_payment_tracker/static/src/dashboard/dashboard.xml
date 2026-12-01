@@ -13,7 +13,7 @@
                         <img src="/property_payment_tracker/static/description/icon.png" alt="logo" class="o_ppt_dash_logo"/>
                         <div>
                             <h2 class="mb-0">Collections Dashboard</h2>
-                            <div class="text-muted"><t t-esc="d.company"/> · <t t-esc="d.kpis.plans"/> active payment plans</div>
+                            <div class="text-muted"><t t-esc="d.company"/> · <t t-esc="d.kpis.plans"/> active payment plans · amounts in <strong t-esc="d.currency_name"/><t t-if="d.multi_currency"> (other currencies converted at today's rate)</t></div>
                         </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">

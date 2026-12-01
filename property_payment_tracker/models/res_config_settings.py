@@ -5,6 +5,7 @@ from odoo import fields, models
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
+    ppt_currency_id = fields.Many2one(related='company_id.ppt_currency_id', readonly=False)
     ppt_grace_days = fields.Integer(related='company_id.ppt_grace_days', readonly=False)
     ppt_accounting_mode = fields.Selection(related='company_id.ppt_accounting_mode', readonly=False)
     ppt_sale_product_id = fields.Many2one(related='company_id.ppt_sale_product_id', readonly=False)

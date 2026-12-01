@@ -146,7 +146,9 @@
                                     <td><span t-field="pay.date"/></td>
                                     <td t-out="pay.ppt_receipt_number or pay.name"/>
                                     <td t-out="pay.payment_method_line_id.name or pay.journal_id.name"/>
-                                    <td class="text-end"><span t-field="pay.amount"/></td>
+                                    <td class="text-end"><span t-field="pay.amount"/>
+                                        <div t-if="pay.ppt_is_foreign" class="small text-muted">
+                                            = <span t-field="pay.ppt_plan_amount"/> (<t t-out="pay._ppt_rate_label()"/>)</div></td>
                                     <td class="text-end">
                                         <a t-attf-href="/my/property-plans/#{plan.id}/receipt/#{pay.id}?access_token=#{plan.access_token}">
                                             <i class="fa fa-download"/> Receipt</a>

@@ -17,7 +17,10 @@ class PropertyProperty(models.Model):
     project_id = fields.Many2one('property.project', string="Project / Estate", tracking=True, index=True)
     type_id = fields.Many2one('property.type', string="Type", tracking=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
-    currency_id = fields.Many2one('res.currency', related='company_id.currency_id', store=True)
+    currency_id = fields.Many2one(
+        'res.currency', string="Currency", required=True, tracking=True,
+        compute='_compute_currency_id', store=True, readonly=False, precompute=True,
+        help="Currency the property is priced in (e.g. USD), even if the company books in GHS.")
     selling_price = fields.Monetary(string="Selling Price", required=True, tracking=True)
     partner_id = fields.Many2one(
         'res.partner', string="Assigned Customer", tracking=True, index=True,
@@ -40,14 +43,24 @@ class PropertyProperty(models.Model):
     plan_ids = fields.One2many('property.payment.plan', 'property_id', string="Payment Plans")
     active_plan_id = fields.Many2one('property.payment.plan', compute='_compute_active_plan',
                                      string="Current Payment Plan", store=True)
-    amount_paid = fields.Monetary(related='active_plan_id.amount_paid', string="Paid to Date")
-    amount_outstanding = fields.Monetary(related='active_plan_id.amount_outstanding', string="Outstanding")
-    amount_default = fields.Monetary(related='active_plan_id.amount_default', string="In Default")
+    plan_currency_id = fields.Many2one(related='active_plan_id.currency_id', string="Plan Currency")
+    amount_paid = fields.Monetary(related='active_plan_id.amount_paid', string="Paid to Date",
+                                  currency_field='plan_currency_id')
+    amount_outstanding = fields.Monetary(related='active_plan_id.amount_outstanding', string="Outstanding",
+                                         currency_field='plan_currency_id')
+    amount_default = fields.Monetary(related='active_plan_id.amount_default', string="In Default",
+                                     currency_field='plan_currency_id')
     payment_progress = fields.Float(related='active_plan_id.payment_progress', string="Progress")
     payment_status = fields.Selection(related='active_plan_id.payment_status', string="Payment Status")
     plan_count = fields.Integer(compute='_compute_plan_count')
 
     _code_uniq = models.Constraint('unique (code, company_id)', "The property reference must be unique.")
+
+    @api.depends('company_id')
+    def _compute_currency_id(self):
+        for prop in self:
+            if not prop.currency_id:
+                prop.currency_id = (prop.company_id or self.env.company)._ppt_currency()
 
     @api.depends('plan_ids.state')
     def _compute_active_plan(self):

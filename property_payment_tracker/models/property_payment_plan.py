@@ -22,7 +22,23 @@ class PropertyPaymentPlan(models.Model):
         [('draft', "Draft"), ('running', "Running"), ('completed', "Completed"), ('cancel', "Cancelled")],
         default='draft', required=True, tracking=True, copy=False, index=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company, index=True)
-    currency_id = fields.Many2one('res.currency', related='company_id.currency_id', store=True)
+    currency_id = fields.Many2one(
+        'res.currency', string="Currency", required=True, tracking=True, index=True,
+        compute='_compute_currency_id', store=True, readonly=False, precompute=True,
+        help="Currency of the contract: selling price, installments and balances are all in this "
+             "currency. Payments received in another currency (e.g. GHS) are converted into it.")
+    company_currency_id = fields.Many2one(related='company_id.currency_id', string="Company Currency")
+    is_foreign_currency = fields.Boolean(compute='_compute_company_currency_figures')
+    company_currency_rate = fields.Float(
+        string="Today's Rate", compute='_compute_company_currency_figures', digits=(12, 6),
+        help="Units of company currency for one unit of the plan currency, today.")
+    company_currency_rate_label = fields.Char(compute='_compute_company_currency_figures')
+    contract_amount_company = fields.Monetary(
+        string="Contract Value (Company Currency)", compute='_compute_company_currency_figures',
+        currency_field='company_currency_id', help="Contract amount converted at today's rate.")
+    amount_outstanding_company = fields.Monetary(
+        string="Outstanding (Company Currency)", compute='_compute_company_currency_figures',
+        currency_field='company_currency_id', help="Outstanding balance converted at today's rate.")
 
     partner_id = fields.Many2one('res.partner', string="Customer", required=True, tracking=True, index=True,
                                  check_company=True)
@@ -77,25 +93,54 @@ class PropertyPaymentPlan(models.Model):
     # ------------------------------------------------------------------
     # Computes
     # ------------------------------------------------------------------
+    @api.depends('property_id', 'company_id')
+    def _compute_currency_id(self):
+        for plan in self:
+            if plan.property_id.currency_id:
+                plan.currency_id = plan.property_id.currency_id
+            elif not plan.currency_id:
+                plan.currency_id = (plan.company_id or self.env.company)._ppt_currency()
+
+    @api.depends('currency_id', 'company_id', 'contract_amount', 'amount_outstanding')
+    def _compute_company_currency_figures(self):
+        today = fields.Date.context_today(self)
+        for plan in self:
+            company = plan.company_id or self.env.company
+            ccy = company.currency_id
+            plan.is_foreign_currency = bool(plan.currency_id and plan.currency_id != ccy)
+            if plan.is_foreign_currency:
+                plan.company_currency_rate = self.env['res.currency']._get_conversion_rate(
+                    plan.currency_id, ccy, company, today)
+                plan.contract_amount_company = plan.currency_id._convert(
+                    plan.contract_amount, ccy, company, today)
+                plan.amount_outstanding_company = plan.currency_id._convert(
+                    plan.amount_outstanding, ccy, company, today)
+                plan.company_currency_rate_label = '1 %s = %s %s' % (
+                    plan.currency_id.name, ('%.4f' % plan.company_currency_rate).rstrip('0').rstrip('.'), ccy.name)
+            else:
+                plan.company_currency_rate = 1.0
+                plan.company_currency_rate_label = False
+                plan.contract_amount_company = plan.contract_amount
+                plan.amount_outstanding_company = plan.amount_outstanding
+
     @api.depends('selling_price', 'discount_amount')
     def _compute_contract_amount(self):
         for plan in self:
             plan.contract_amount = (plan.selling_price or 0.0) - (plan.discount_amount or 0.0)
 
     def _get_valid_payment_amounts(self):
-        """Return [(date, amount_in_plan_currency)] for every valid payment, oldest first."""
+        """Return [(date, amount_in_plan_currency)] for every valid payment, oldest first.
+
+        The amount credited to the plan is stored on the payment (``ppt_plan_amount``) using the
+        exchange rate confirmed when the money was received, so it never moves afterwards."""
         self.ensure_one()
         result = []
         for pay in self.payment_ids.filtered(lambda p: p.state in VALID_PAYMENT_STATES).sorted(
                 lambda p: (p.date, p._origin.id or 0)):
-            amount = pay.amount
-            if pay.currency_id and self.currency_id and pay.currency_id != self.currency_id:
-                amount = pay.currency_id._convert(amount, self.currency_id, self.company_id,
-                                                  pay.date or fields.Date.context_today(self))
-            result.append((pay.date, amount))
+            result.append((pay.date, pay.ppt_plan_amount))
         return result
 
-    @api.depends('payment_ids.state', 'payment_ids.amount', 'payment_ids.date', 'payment_ids.currency_id')
+    @api.depends('payment_ids.state', 'payment_ids.ppt_plan_amount', 'payment_ids.date')
     def _compute_amount_paid(self):
         for plan in self:
             payments = plan._get_valid_payment_amounts()
@@ -165,6 +210,15 @@ class PropertyPaymentPlan(models.Model):
             if self.property_id.sales_manager_id:
                 self.sales_manager_id = self.property_id.sales_manager_id
 
+    @api.onchange('currency_id')
+    def _onchange_currency_id(self):
+        """Re-price the contract when a plan is agreed in another currency than the property."""
+        prop = self.property_id
+        if prop and self.currency_id and prop.currency_id and self.state == 'draft':
+            self.selling_price = prop.currency_id._convert(
+                prop.selling_price, self.currency_id, self.company_id or self.env.company,
+                self.date_agreement or fields.Date.context_today(self))
+
     @api.onchange('partner_id')
     def _onchange_partner_id(self):
         if self.partner_id and not self.property_id:
@@ -210,8 +264,27 @@ class PropertyPaymentPlan(models.Model):
                     vals.get('company_id') or self.env.company.id
                 ).next_by_code('property.payment.plan') or _('New')
             if vals.get('property_id') and 'selling_price' not in vals:
-                vals['selling_price'] = self.env['property.property'].browse(vals['property_id']).selling_price
+                prop = self.env['property.property'].browse(vals['property_id'])
+                price = prop.selling_price
+                currency = self.env['res.currency'].browse(vals.get('currency_id'))
+                if currency and prop.currency_id and currency != prop.currency_id:
+                    company = self.env['res.company'].browse(vals.get('company_id')) or self.env.company
+                    price = prop.currency_id._convert(
+                        price, currency, company,
+                        vals.get('date_agreement') or fields.Date.context_today(self))
+                vals['selling_price'] = price
         return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.get('currency_id'):
+            for plan in self:
+                if plan.currency_id.id == vals['currency_id']:
+                    continue
+                if plan.state != 'draft' or plan.payment_ids.filtered(lambda p: p.state != 'canceled'):
+                    raise UserError(_(
+                        "The currency of %s can no longer be changed: the plan is confirmed or has "
+                        "payments. Cancel and reset it to draft first.", plan.name))
+        return super().write(vals)
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_running(self):
@@ -227,6 +300,18 @@ class PropertyPaymentPlan(models.Model):
     def _fmt(self, amount):
         self.ensure_one()
         return format_amount(self.env, amount or 0.0, self.currency_id)
+
+    def _ppt_convert(self, amount, to_currency, date=None):
+        """Convert an amount expressed in this plan's currency (for portfolio totals)."""
+        self.ensure_one()
+        if not amount or not to_currency or to_currency == self.currency_id:
+            return amount or 0.0
+        return self.currency_id._convert(amount, to_currency, self.company_id,
+                                         date or fields.Date.context_today(self))
+
+    def _ppt_sum(self, field_name, to_currency, date=None):
+        """Sum a monetary field over several plans, converted into ``to_currency``."""
+        return sum(plan._ppt_convert(plan[field_name], to_currency, date) for plan in self)
 
     def _get_open_lines(self):
         return self.line_ids.filtered(lambda l: l.status != 'paid').sorted(lambda l: (l.due_date, l.sequence))
@@ -254,8 +339,8 @@ class PropertyPaymentPlan(models.Model):
                 'label': _("Payment received - %(ref)s (%(method)s)",
                            ref=pay.ppt_receipt_number or pay.name,
                            method=pay.payment_method_line_id.name or pay.journal_id.name),
-                'debit': 0.0, 'credit': self.currency_id.round(
-                    pay.currency_id._convert(pay.amount, self.currency_id, self.company_id, pay.date)),
+                'debit': 0.0, 'credit': pay.ppt_plan_amount,
+                'paid_amount': pay.amount, 'paid_currency': pay.currency_id,
                 'status': False,
             })
         entries.sort(key=lambda e: (e['date'], 0 if e['kind'] == 'due' else 1))
@@ -547,18 +632,24 @@ class PropertyPaymentPlan(models.Model):
     @api.model
     def get_dashboard_data(self):
         company = self.env.company
-        currency = company.currency_id
+        currency = company._ppt_currency()
         today = fields.Date.context_today(self)
         Plan = self.with_company(company)
         plans = Plan.search([('state', 'in', ('running', 'completed')), ('company_id', '=', company.id)])
         Line = self.env['property.payment.schedule']
         Payment = self.env['account.payment']
 
-        contract = sum(plans.mapped('contract_amount'))
-        paid = sum(plans.mapped('amount_paid'))
-        outstanding = sum(plans.mapped('amount_outstanding'))
-        default = sum(plans.mapped('amount_default'))
-        due = sum(plans.mapped('amount_due'))
+        def line_amount(line, field='amount'):
+            return line.plan_id._ppt_convert(line[field], currency)
+
+        def pay_amount(pay):
+            return pay.property_plan_id._ppt_convert(pay.ppt_plan_amount, currency, pay.date)
+
+        contract = plans._ppt_sum('contract_amount', currency)
+        paid = plans._ppt_sum('amount_paid', currency)
+        outstanding = plans._ppt_sum('amount_outstanding', currency)
+        default = plans._ppt_sum('amount_default', currency)
+        due = plans._ppt_sum('amount_due', currency)
         status_counts = {k: 0 for k, _l in PAYMENT_STATUS}
         for p in plans:
             status_counts[p.payment_status] += 1
@@ -580,9 +671,8 @@ class PropertyPaymentPlan(models.Model):
                                    ('date', '>=', months[0][0]), ('date', '<', months[-1][1])])
         chart = []
         for start, end in months:
-            sched = sum(l.amount for l in lines if start <= l.due_date < end)
-            coll = sum(p.currency_id._convert(p.amount, currency, company, p.date)
-                       for p in payments if start <= p.date < end)
+            sched = sum(line_amount(l) for l in lines if start <= l.due_date < end)
+            coll = sum(pay_amount(p) for p in payments if start <= p.date < end)
             chart.append({
                 'label': start.strftime('%b %y'), 'scheduled': sched, 'collected': coll,
                 'is_current': start == first, 'is_future': start > first,
@@ -591,11 +681,11 @@ class PropertyPaymentPlan(models.Model):
         month_end = months[6][1]
         this_month_lines = Line.search([('plan_id', 'in', plans.ids), ('due_date', '>=', first),
                                         ('due_date', '<', month_end)])
-        expected_this_month = sum(this_month_lines.mapped('amount'))
+        expected_this_month = sum(line_amount(l) for l in this_month_lines)
         collected_this_month = chart[6]['collected']
 
         defaulters = plans.filtered(lambda p: p.payment_status == 'default').sorted(
-            'amount_default', reverse=True)[:8]
+            lambda p: p._ppt_convert(p.amount_default, currency), reverse=True)[:8]
         upcoming = Line.search([('plan_id', 'in', plans.ids), ('status', 'in', ('upcoming', 'partially_paid')),
                                 ('due_date', '>=', today), ('due_date', '<=', today + timedelta(days=30))],
                                order='due_date asc', limit=8)
@@ -603,6 +693,8 @@ class PropertyPaymentPlan(models.Model):
                                 order='date desc, id desc', limit=6)
         return {
             'currency_id': currency.id,
+            'currency_name': currency.name,
+            'multi_currency': len(plans.currency_id) > 1 or bool(plans.currency_id - currency),
             'company': company.name,
             'kpis': {
                 'contract': contract, 'paid': paid, 'outstanding': outstanding,
@@ -618,16 +710,18 @@ class PropertyPaymentPlan(models.Model):
             'chart': chart,
             'defaulters': [{
                 'id': p.id, 'name': p.name, 'partner': p.partner_id.name,
-                'property': p.property_id.display_name, 'amount': p.amount_default,
+                'property': p.property_id.display_name,
+                'amount': p._ppt_convert(p.amount_default, currency),
                 'days': p.days_in_default,
             } for p in defaulters],
             'upcoming': [{
                 'id': l.plan_id.id, 'partner': l.partner_id.name, 'property': l.property_id.display_name,
-                'date': format_date(self.env, l.due_date), 'amount': l.amount_residual, 'days': l.days_to_due,
+                'date': format_date(self.env, l.due_date), 'amount': line_amount(l, 'amount_residual'),
+                'days': l.days_to_due,
             } for l in upcoming],
             'recent': [{
                 'id': p.id, 'partner': p.partner_id.name, 'date': format_date(self.env, p.date),
-                'amount': p.currency_id._convert(p.amount, currency, company, p.date),
+                'amount': pay_amount(p),
                 'ref': p.ppt_receipt_number or p.name, 'method': p.payment_method_line_id.name or p.journal_id.name,
             } for p in recent],
         }

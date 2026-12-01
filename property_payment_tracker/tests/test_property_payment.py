@@ -227,3 +227,102 @@ class TestPropertyPaymentTracker(AccountTestInvoicingCommon):
         # but the sales rep can read figures and prepare a statement email
         self.assertEqual(plan.with_user(user).contract_amount, 100000.0)
         self.assertEqual(plan.with_user(user).action_send_statement()['res_model'], 'mail.compose.message')
+
+    # ------------------------------------------------------------------
+    # Foreign currency pricing (e.g. property priced in USD, company books in GHS)
+    # ------------------------------------------------------------------
+    def _foreign_setup(self):
+        # 1 unit of company currency = 0.5 foreign  ->  1 foreign = 2 company currency
+        foreign = self.setup_other_currency('EUR', rates=[('2016-01-01', 0.5)])
+        prop = self.env['property.property'].create({
+            'name': 'Villa FX', 'selling_price': 1000.0, 'currency_id': foreign.id,
+            'company_id': self.company.id, 'partner_id': self.customer.id, 'state': 'reserved',
+        })
+        plan = self.env['property.payment.plan'].create({
+            'partner_id': self.customer.id, 'property_id': prop.id, 'company_id': self.company.id,
+            'date_agreement': date(2025, 5, 1),
+            'line_ids': [Command.create({'due_date': date(2025, 6, 1), 'amount': 400.0}),
+                         Command.create({'due_date': date(2025, 9, 1), 'amount': 600.0})],
+        })
+        return foreign, prop, plan
+
+    def _pay_fx(self, plan, amount, pay_date, currency, rate=None):
+        wiz = self.env['property.payment.register'].with_context(default_plan_id=plan.id).create({
+            'plan_id': plan.id, 'amount': amount, 'payment_date': pay_date,
+            'journal_id': self.bank.id,
+            'payment_method_line_id': self.bank.inbound_payment_method_line_ids[:1].id,
+            'payment_currency_id': currency.id,
+            'send_receipt': False,
+        })
+        wiz.amount = amount
+        if rate:
+            wiz.exchange_rate = rate
+        return wiz, wiz._create_payment()
+
+    def test_14_plan_takes_property_currency(self):
+        foreign, prop, plan = self._foreign_setup()
+        self.assertEqual(plan.currency_id, foreign)
+        self.assertEqual(plan.selling_price, 1000.0)
+        self.assertTrue(plan.is_foreign_currency)
+        self.assertAlmostEqual(plan.contract_amount_company, 2000.0)
+        plan.action_confirm()
+        self.assertEqual(plan.invoice_id.currency_id, foreign)
+        self.assertEqual(plan.invoice_id.amount_total, 1000.0)
+        with self.assertRaises(UserError):
+            plan.currency_id = self.company.currency_id
+
+    def test_15_payment_in_company_currency_with_odoo_and_agreed_rate(self):
+        _foreign, _prop, plan = self._foreign_setup()
+        plan.action_confirm()
+        company_ccy = self.company.currency_id
+        # Odoo rate: 600 company currency = 300 foreign
+        wiz, pay1 = self._pay_fx(plan, 600.0, date(2025, 6, 1), company_ccy)
+        self.assertAlmostEqual(wiz.exchange_rate, 2.0)
+        self.assertEqual(pay1.currency_id, company_ccy)
+        self.assertEqual(pay1.amount, 600.0)
+        self.assertAlmostEqual(pay1.ppt_plan_amount, 300.0)
+        self.assertFalse(pay1.ppt_manual_rate)
+        self.assertAlmostEqual(plan.amount_paid, 300.0)
+        # rate agreed at the counter: 1 foreign = 2.5 company currency -> 500 = 200 foreign
+        _wiz, pay2 = self._pay_fx(plan, 500.0, date(2025, 6, 20), company_ccy, rate=2.5)
+        self.assertAlmostEqual(pay2.ppt_manual_rate, 2.5)
+        self.assertAlmostEqual(pay2.ppt_plan_amount, 200.0)
+        self.assertAlmostEqual(plan.amount_paid, 500.0)
+        self.assertAlmostEqual(plan.amount_outstanding, 500.0)
+        self.assertEqual(plan.line_ids.sorted('due_date')[0].amount_residual, 0.0)
+        # the receipt figures and statement use the credited amounts
+        self.assertAlmostEqual(pay2._ppt_receipt_values()['paid_to_date'], 500.0)
+        self.assertIn('2.5', pay2._ppt_rate_label())
+        credits = [e['credit'] for e in plan._get_statement_lines() if e['kind'] == 'payment']
+        self.assertEqual(sorted(credits), [200.0, 300.0])
+
+    def test_16_payment_in_plan_currency_and_overpayment_guard(self):
+        foreign, _prop, plan = self._foreign_setup()
+        plan.action_confirm()
+        _wiz, pay = self._pay_fx(plan, 400.0, date(2025, 6, 1), foreign)
+        self.assertEqual(pay.currency_id, foreign)
+        self.assertAlmostEqual(pay.ppt_exchange_rate, 1.0)
+        self.assertAlmostEqual(pay.ppt_plan_amount, 400.0)
+        # 1300 company currency = 650 foreign > 600 outstanding
+        with self.assertRaises(UserError):
+            self._pay_fx(plan, 1300.0, date(2025, 6, 2), self.company.currency_id)
+
+    def test_17_totals_converted_to_reporting_currency(self):
+        foreign, _prop, plan = self._foreign_setup()
+        plan.action_confirm()
+        self._pay_fx(plan, 400.0, date(2025, 6, 1), foreign)
+        # reporting in company currency: 1000 foreign = 2000
+        self.company.ppt_currency_id = False
+        data = self.env['property.payment.plan'].with_company(self.company).get_dashboard_data()
+        self.assertAlmostEqual(data['kpis']['contract'], 2000.0)
+        self.assertAlmostEqual(data['kpis']['paid'], 800.0)
+        # reporting in the pricing currency
+        self.company.ppt_currency_id = foreign
+        data = self.env['property.payment.plan'].with_company(self.company).get_dashboard_data()
+        self.assertEqual(data['currency_id'], foreign.id)
+        self.assertAlmostEqual(data['kpis']['contract'], 1000.0)
+        # customer card keeps the plan currency when all the customer's plans share it
+        self.customer.invalidate_recordset()
+        partner = self.customer.with_company(self.company)
+        self.assertEqual(partner.ppt_currency_id, foreign)
+        self.assertAlmostEqual(partner.ppt_paid_to_date, 400.0)

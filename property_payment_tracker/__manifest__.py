@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Property Payment Tracker',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.1',
     'category': 'Accounting/Accounting',
     'summary': 'Flexible property payment plans, receipts, customer statements, '
                'default tracking, reminders and director reports.',
@@ -13,6 +13,8 @@ record the money as real Odoo payments, and always know who is paid up,
 who is upcoming, who is partially paid and who is in default.
 
 * Property register (projects, types, selling price, assigned customer)
+* Multi-currency pricing: price properties in USD (or any currency) while the
+  company books in GHS; receive payments in either currency at an agreed rate
 * Flexible, non-systematic payment schedules (any date, any amount)
 * One-click payment recording that posts a real accounting payment
 * Branded payment receipts with amount in words and verification QR
