@@ -248,7 +248,7 @@ class TestPropertyPaymentTracker(AccountTestInvoicingCommon):
 
     def _pay_fx(self, plan, amount, pay_date, currency, rate=None):
         wiz = self.env['property.payment.register'].with_context(default_plan_id=plan.id).create({
-            'plan_id': plan.id, 'payment_date': pay_date,
+            'plan_id': plan.id, 'amount': amount, 'payment_date': pay_date,
             'journal_id': self.bank.id,
             'payment_method_line_id': self.bank.inbound_payment_method_line_ids[:1].id,
             'payment_currency_id': currency.id,
