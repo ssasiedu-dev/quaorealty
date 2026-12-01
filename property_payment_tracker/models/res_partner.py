@@ -8,7 +8,7 @@ class ResPartner(models.Model):
     _inherit = 'res.partner'
 
     ppt_plan_ids = fields.One2many('property.payment.plan', 'partner_id', string="Property Payment Plans")
-    ppt_property_ids = fields.One2many('property.property', 'partner_id', string="Owned Properties")
+    ppt_property_ids = fields.One2many('property.property', 'partner_id', string="Assigned Properties")
     ppt_currency_id = fields.Many2one('res.currency', compute='_compute_ppt_figures')
     ppt_selling_price = fields.Monetary(string="Property Selling Price", compute='_compute_ppt_figures',
                                         currency_field='ppt_currency_id',
