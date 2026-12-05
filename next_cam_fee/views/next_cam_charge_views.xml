@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_cam_charge_form" model="ir.ui.view">
+        <field name="name">next.cam.charge.form</field>
+        <field name="model">next.cam.charge</field>
+        <field name="arch" type="xml">
+            <form string="CAM Statement">
+                <header>
+                    <button name="action_open_receipt" type="object" string="Record Receipt" class="btn-primary"
+                            invisible="charge_type != 'monthly' or closing_balance &lt;= 0"/>
+                    <field name="status" widget="statusbar" invisible="charge_type != 'monthly'"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="charge_type" readonly="id"/>
+                            <field name="period_id" invisible="charge_type != 'monthly'" readonly="id"/>
+                            <field name="date" readonly="charge_type == 'monthly'"/>
+                            <field name="room_id" options="{'no_create': True}" readonly="id and charge_type == 'monthly'"/>
+                            <field name="property_id"/>
+                            <field name="room_type_id"/>
+                            <field name="partner_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="amount"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="description"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Statement for the Month" invisible="charge_type != 'monthly'">
+                        <group>
+                            <field name="opening_balance"/>
+                            <field name="amount_adjusted" invisible="not amount_adjusted"/>
+                            <field name="amount_paid"/>
+                            <field name="amount_waived" invisible="not amount_waived"/>
+                            <field name="closing_balance" class="fw-bold"/>
+                        </group>
+                        <group string="Receipts Split">
+                            <field name="amount_paid_current"/>
+                            <field name="amount_paid_arrears"/>
+                            <field name="amount_paid_advance"/>
+                        </group>
+                    </group>
+                    <field name="comment" placeholder="Follow-up comments (shown on the defaulters report)..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_next_cam_charge_list" model="ir.ui.view">
+        <field name="name">next.cam.charge.list</field>
+        <field name="model">next.cam.charge</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="status == 'owing'" decoration-warning="status == 'partial'"
+                  decoration-success="status in ('paid', 'credit')">
+                <field name="period_id" optional="show"/>
+                <field name="property_id" optional="show"/>
+                <field name="room_id"/>
+                <field name="room_type_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="amount" string="Amount / Month" sum="Total"/>
+                <field name="opening_balance" sum="Total"/>
+                <field name="amount_paid" sum="Total"/>
+                <field name="amount_waived" sum="Total" optional="hide"/>
+                <field name="closing_balance" sum="Total"/>
+                <field name="comment" optional="show"/>
+                <field name="status" widget="badge" decoration-danger="status == 'owing'"
+                       decoration-warning="status == 'partial'" decoration-success="status in ('paid', 'credit')"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="charge_type" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_next_cam_charge_adjustment_list" model="ir.ui.view">
+        <field name="name">next.cam.charge.adjustment.list</field>
+        <field name="model">next.cam.charge</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="charge_type" readonly="0"/>
+                <field name="date"/>
+                <field name="room_id" options="{'no_create': True}"/>
+                <field name="property_id" optional="show"/>
+                <field name="partner_id" options="{'no_create': True}"/>
+                <field name="description"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_next_cam_charge_search" model="ir.ui.view">
+        <field name="name">next.cam.charge.search</field>
+        <field name="model">next.cam.charge</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="room_id"/>
+                <field name="partner_id"/>
+                <field name="property_id"/>
+                <field name="period_id"/>
+                <filter string="Defaulters" name="owing" domain="[('closing_balance', '>', 0)]"/>
+                <filter string="Fully Paid" name="paid" domain="[('status', 'in', ('paid', 'credit'))]"/>
+                <filter string="With Comments" name="with_comment" domain="[('comment', '!=', False)]"/>
+                <separator/>
+                <filter string="Monthly Fees" name="monthly" domain="[('charge_type', '=', 'monthly')]"/>
+                <filter string="Opening Balances &amp; Adjustments" name="adjustments"
+                        domain="[('charge_type', '!=', 'monthly')]"/>
+                <group>
+                    <filter string="Period" name="group_period" context="{'group_by': 'period_id'}"/>
+                    <filter string="Property" name="group_property" context="{'group_by': 'property_id'}"/>
+                    <filter string="Apartment Type" name="group_type" context="{'group_by': 'room_type_id'}"/>
+                    <filter string="Status" name="group_status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_next_cam_charge_pivot" model="ir.ui.view">
+        <field name="name">next.cam.charge.pivot</field>
+        <field name="model">next.cam.charge</field>
+        <field name="arch" type="xml">
+            <pivot string="CAM Statements">
+                <field name="property_id" type="row"/>
+                <field name="period_id" type="col"/>
+                <field name="closing_balance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_next_cam_charge" model="ir.actions.act_window">
+        <field name="name">Unit Statements</field>
+        <field name="res_model">next.cam.charge</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="domain">[('charge_type', '=', 'monthly')]</field>
+        <field name="context">{'search_default_group_property': 1, 'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No CAM charges yet</p>
+            <p>Raise a month's charges from CAM Periods. Each line is an apartment's statement for the
+               month: owing at the start, paid, waived and owing at month end.</p>
+        </field>
+    </record>
+
+    <record id="action_next_cam_defaulters" model="ir.actions.act_window">
+        <field name="name">Defaulters</field>
+        <field name="res_model">next.cam.charge</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="domain">[('charge_type', '=', 'monthly')]</field>
+        <field name="context">{'search_default_owing': 1, 'search_default_group_period': 1, 'search_default_group_property': 1, 'create': False}</field>
+    </record>
+
+    <record id="action_next_cam_adjustment" model="ir.actions.act_window">
+        <field name="name">Opening Balances &amp; Adjustments</field>
+        <field name="res_model">next.cam.charge</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_next_cam_charge_adjustment_list"/>
+        <field name="domain">[('charge_type', '!=', 'monthly')]</field>
+        <field name="context">{'default_charge_type': 'opening'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Bring forward what each apartment owed</p>
+            <p>Enter one Opening Balance per apartment, dated before your first CAM month: a positive
+               amount for arrears, a negative amount for fees already paid in advance.</p>
+        </field>
+    </record>
+</odoo>

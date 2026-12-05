@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_property_form_cam" model="ir.ui.view">
+        <field name="name">next.property.form.cam</field>
+        <field name="model">next.property</field>
+        <field name="inherit_id" ref="next_base.view_next_property_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="CAM Fees" name="cam_fees" groups="next_base.group_next_accountant,next_base.group_next_manager">
+                    <group>
+                        <group>
+                            <field name="cam_enabled"/>
+                            <field name="cam_currency_id" options="{'no_create': True}" invisible="not cam_enabled"
+                                   required="cam_enabled"/>
+                            <field name="cam_allocation_order" invisible="not cam_enabled"/>
+                        </group>
+                        <group invisible="not cam_enabled">
+                            <field name="cam_unit_count"/>
+                            <field name="cam_monthly_expected"/>
+                            <field name="cam_balance_owing"/>
+                            <button name="action_view_cam_statement" type="object" string="Unit Statements"
+                                    class="btn-link" colspan="2" icon="fa-list"/>
+                        </group>
+                    </group>
+                    <div class="text-muted small" invisible="not cam_enabled">
+                        Set the monthly CAM fee on each apartment type (Configuration &gt; Room Types), or override it on
+                        an individual apartment.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_type_form_cam" model="ir.ui.view">
+        <field name="name">next.room.type.form.cam</field>
+        <field name="model">next.room.type</field>
+        <field name="inherit_id" ref="next_base.view_next_room_type_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='list_price']" position="before">
+                <field name="cam_fee"/>
+                <field name="cam_currency_id" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_type_list_cam" model="ir.ui.view">
+        <field name="name">next.room.type.list.cam</field>
+        <field name="model">next.room.type</field>
+        <field name="inherit_id" ref="next_base.view_next_room_type_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='list_price']" position="before">
+                <field name="cam_fee" optional="show"/>
+                <field name="cam_currency_id" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_form_cam" model="ir.ui.view">
+        <field name="name">next.room.form.cam</field>
+        <field name="model">next.room</field>
+        <field name="inherit_id" ref="next_base.view_next_room_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='qr_code']/.." position="before">
+                <group string="CAM Fee" name="cam_fee" invisible="not property_id"
+                       groups="next_base.group_next_accountant,next_base.group_next_manager">
+                    <group>
+                        <field name="cam_billable"/>
+                        <field name="cam_fee_override" invisible="not cam_billable"/>
+                        <field name="cam_fee" invisible="not cam_billable"/>
+                        <field name="cam_currency_id" invisible="1"/>
+                    </group>
+                    <group>
+                        <field name="cam_balance" decoration-danger="cam_balance &gt; 0"
+                               decoration-success="cam_balance &lt; 0"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_list_cam" model="ir.ui.view">
+        <field name="name">next.room.list.cam</field>
+        <field name="model">next.room</field>
+        <field name="inherit_id" ref="next_base.view_next_room_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='owner_id']" position="after">
+                <field name="cam_fee" optional="hide"/>
+                <field name="cam_currency_id" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_expense_form_cam" model="ir.ui.view">
+        <field name="name">next.room.expense.form.cam</field>
+        <field name="model">next.room.expense</field>
+        <field name="inherit_id" ref="next_owner_portal.view_next_room_expense_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category']" position="after">
+                <field name="include_in_cam"/>
+                <field name="shared_expense_id" invisible="not shared_expense_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_expense_list_cam" model="ir.ui.view">
+        <field name="name">next.room.expense.list.cam</field>
+        <field name="model">next.room.expense</field>
+        <field name="inherit_id" ref="next_owner_portal.view_next_room_expense_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='has_receipt']" position="after">
+                <field name="include_in_cam" string="CAM" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_next_room_expense_search_cam" model="ir.ui.view">
+        <field name="name">next.room.expense.search.cam</field>
+        <field name="model">next.room.expense</field>
+        <field name="inherit_id" ref="next_owner_portal.view_next_room_expense_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='missing_receipt']" position="after">
+                <separator/>
+                <filter string="Counts Against CAM" name="cam" domain="[('include_in_cam', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

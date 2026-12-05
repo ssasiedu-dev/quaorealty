@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- /my on its own never linked here - an owner who logged in had no way to
+     find /my/owner short of being told the URL directly. config_card shows
+     the card immediately (no count badge needed for a plain navigation link). -->
+<template id="portal_my_home_owner_inherit" inherit_id="portal.portal_my_home" name="Portal Home: My Properties">
+    <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+        <t t-if="request.env.user.has_group('next_base.group_next_property_owner')" t-call="portal.portal_docs_entry">
+            <t t-set="icon" t-value="'/next_owner_portal/static/src/img/owner-house.svg'"/>
+            <t t-set="title">My Properties</t>
+            <t t-set="text">Net revenue, room status and viewings for your properties</t>
+            <t t-set="url" t-value="'/my/owner'"/>
+            <t t-set="config_card" t-value="True"/>
+        </t>
+    </xpath>
+</template>
+
+<template id="owner_portal_home" name="Owner Portal Home">
+    <t t-call="portal.portal_layout">
+        <div class="next-owner-home">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div>
+                    <h2 class="mb-1">My Properties</h2>
+                    <p class="text-muted mb-0">An overview of everything you own with NEXT.</p>
+                </div>
+                <div class="d-flex gap-4 next-owner-summary">
+                    <div class="text-center">
+                        <div class="fs-3 fw-bold"><t t-esc="len(properties)"/></div>
+                        <div class="text-muted small">Propert<t t-esc="'ies' if len(properties) != 1 else 'y'"/></div>
+                    </div>
+                    <div class="text-center">
+                        <div class="fs-3 fw-bold"><t t-esc="total_rooms"/></div>
+                        <div class="text-muted small">Room<t t-if="total_rooms != 1">s</t></div>
+                    </div>
+                </div>
+            </div>
+
+            <div t-if="not properties" class="alert alert-info">
+                No properties are linked to your account yet - contact your property manager.
+            </div>
+
+            <div class="row g-4">
+                <t t-foreach="properties" t-as="prop">
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card h-100 next-owner-card">
+                            <div class="next-owner-card-banner">
+                                <span class="next-owner-card-rooms">
+                                    <t t-esc="property_room_counts.get(prop.id, 0)"/> room<t t-if="property_room_counts.get(prop.id, 0) != 1">s</t>
+                                </span>
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <h4 class="card-title mb-1"><t t-esc="prop.name"/></h4>
+                                <p class="text-muted small mb-3">
+                                    <t t-if="prop.city or prop.country_id">
+                                        <t t-esc="prop.city"/><t t-if="prop.city and prop.country_id">, </t><t t-esc="prop.country_id.name"/>
+                                    </t>
+                                    <t t-else="">&#160;</t>
+                                </p>
+                                <div class="d-grid gap-2 mt-auto">
+                                    <a href="/my/owner/net-revenue" class="btn next-owner-btn">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M4 20V10M10 20V4M16 20V13M22 20V7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
+                                        Net Revenue
+                                    </a>
+                                    <a href="/my/owner/rooms" class="btn next-owner-btn">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M3 18h18M3 18v2M21 18v2M5 10V8a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"
+                                                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        Room Status
+                                    </a>
+                                    <a href="/my/owner/viewings" class="btn next-owner-btn">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+                                        </svg>
+                                        Viewings
+                                    </a>
+                                    <a href="/my/owner/tickets" class="btn next-owner-btn">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17.1a1.8 1.8 0 0 0 1.56 2.7h15.68a1.8 1.8 0 0 0 1.56-2.7L13.7 3.9a1.8 1.8 0 0 0-3.4 0Z"
+                                                  stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                        </svg>
+                                        Report a Fault
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+
+        <style>
+            .next-owner-summary .fs-3 { color: #374874; }
+            .next-owner-card {
+                border: 1px solid #E5E7EB;
+                border-radius: 14px;
+                overflow: hidden;
+                transition: box-shadow .15s ease, transform .15s ease;
+            }
+            .next-owner-card:hover {
+                box-shadow: 0 10px 28px rgba(55, 72, 116, 0.14);
+                transform: translateY(-2px);
+            }
+            .next-owner-card-banner {
+                height: 64px;
+                background: linear-gradient(135deg, #C1DBF6, #E6D8F8);
+                display: flex;
+                align-items: flex-end;
+                justify-content: flex-end;
+                padding: 10px 14px;
+            }
+            .next-owner-card-rooms {
+                background: rgba(255, 255, 255, .88);
+                color: #374874;
+                font-size: .75rem;
+                font-weight: 600;
+                padding: 3px 11px;
+                border-radius: 999px;
+            }
+            .next-owner-btn {
+                text-align: left;
+                background: #F7F8FA;
+                border: 1px solid transparent;
+                color: #374874;
+                font-weight: 500;
+                display: flex;
+                align-items: center;
+                gap: .6rem;
+                padding: .55rem .9rem;
+            }
+            .next-owner-btn:hover {
+                background: #EEF2FD;
+                border-color: #C1DBF6;
+                color: #1F2937;
+            }
+        </style>
+    </t>
+</template>
+
+<template id="owner_portal_net_revenue" name="Owner Portal - Net Revenue">
+    <t t-call="portal.portal_layout">
+        <h2>Net Revenue Statements</h2>
+        <p class="text-muted">Figures below are the officially published statements for your properties.</p>
+
+        <div t-if="trend_chart" class="card p-3 p-md-4 mb-4 next-trend-card">
+            <h5 class="mb-3">Net Revenue Trend</h5>
+            <!-- Every coordinate is computed server-side (_build_trend_chart
+                 in owner_portal.py) - the template only renders values, it
+                 never calculates with them. currentColor on the line/fill
+                 picks up next-trend-card's own text-primary color below,
+                 which is the normal way to theme inline SVG from CSS
+                 without inlining a fixed hex that could drift from the
+                 site's actual primary color. -->
+            <svg t-attf-viewBox="0 0 #{trend_chart['width']} #{trend_chart['height']}"
+                 class="w-100 text-primary" preserveAspectRatio="none"
+                 style="height: 220px; display: block; overflow: visible;">
+                <defs>
+                    <linearGradient id="nextTrendFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="currentColor" stop-opacity="0.28"/>
+                        <stop offset="100%" stop-color="currentColor" stop-opacity="0.02"/>
+                    </linearGradient>
+                </defs>
+                <t t-foreach="trend_chart['gridlines_y']" t-as="gy">
+                    <line x1="0" t-att-y1="gy" t-attf-x2="#{trend_chart['width']}" t-att-y2="gy"
+                          stroke="#E5E7EB" stroke-width="1"/>
+                </t>
+                <polygon t-attf-points="#{trend_chart['area_points']}" fill="url(#nextTrendFill)"/>
+                <polyline t-attf-points="#{trend_chart['line_points']}" fill="none" stroke="currentColor"
+                          stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                <t t-foreach="trend_chart['points']" t-as="pt">
+                    <circle t-att-cx="pt['x']" t-att-cy="pt['y']" r="4.5" fill="white"
+                            stroke="currentColor" stroke-width="2.5">
+                        <title><t t-esc="pt['label']"/>: <t t-esc="pt['amount_label']"/></title>
+                    </circle>
+                    <text t-att-x="pt['x']" t-attf-y="#{pt['y'] - 12}" text-anchor="middle"
+                          font-size="12" font-weight="600" fill="#1F2937">
+                        <t t-esc="pt['amount_label']"/>
+                    </text>
+                    <text t-att-x="pt['x']" t-attf-y="#{trend_chart['height'] - 8}" text-anchor="middle"
+                          font-size="11" fill="#6B7280">
+                        <t t-esc="pt['label']"/>
+                    </text>
+                </t>
+            </svg>
+        </div>
+
+        <table class="table">
+            <thead><tr><th>Property</th><th>Room</th><th>Period</th><th>Amount</th><th>Payment</th><th/></tr></thead>
+            <tbody>
+                <tr t-foreach="statements" t-as="st">
+                    <td><t t-esc="st.property_id.name"/></td>
+                    <td><t t-esc="st.room_id.name or '-'"/></td>
+                    <td><t t-esc="st.period_month"/>/<t t-esc="st.period_year"/></td>
+                    <td><span t-field="st.amount"/></td>
+                    <td>
+                        <span t-if="st.payment_state == 'unpaid'" class="badge text-bg-secondary">Unpaid</span>
+                        <span t-if="st.payment_state == 'paid'" class="badge text-bg-warning">Paid - please confirm</span>
+                        <span t-if="st.payment_state == 'confirmed'" class="badge text-bg-success">Confirmed</span>
+                    </td>
+                    <td>
+                        <form t-if="st.payment_state == 'paid'" t-attf-action="/my/owner/net-revenue/#{st.id}/confirm" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <button type="submit" class="btn btn-sm btn-primary">Confirm Receipt</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </t>
+</template>
+
+<template id="owner_portal_rooms" name="Owner Portal - Room Status">
+    <t t-call="portal.portal_layout">
+        <h2>My Rooms - Live Status</h2>
+        <div class="row">
+            <t t-foreach="rooms" t-as="room">
+                <div class="col-md-3 mb-3">
+                    <div class="card p-2 text-center" t-attf-style="border-left: 6px solid #{room.status_color};">
+                        <strong><t t-esc="room.name"/></strong>
+                        <div><t t-esc="dict(room._fields['status'].selection).get(room.status)"/></div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</template>
+
+<template id="owner_portal_viewings" name="Owner Portal - Property Viewings">
+    <t t-call="portal.portal_layout">
+        <h2>Property Viewings</h2>
+        <table class="table mb-4">
+            <thead><tr><th>Property</th><th>Date</th><th>Purpose</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr t-foreach="viewings" t-as="v">
+                    <td><t t-esc="v.property_id.name"/></td>
+                    <td><t t-esc="v.date_start"/></td>
+                    <td><t t-esc="v.purpose"/></td>
+                    <td><t t-esc="v.state"/></td>
+                </tr>
+            </tbody>
+        </table>
+        <h4>Request a New Viewing</h4>
+        <form action="/my/owner/viewings/new" method="post">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <div class="mb-3">
+                <label>Property</label>
+                <select name="property_id" class="form-select">
+                    <option t-foreach="properties" t-as="p" t-att-value="p.id"><t t-esc="p.name"/></option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Purpose</label>
+                <select name="purpose" class="form-select">
+                    <option value="routine_inspection">Routine Inspection</option>
+                    <option value="investment_review">Investment Review</option>
+                    <option value="handover">Handover</option>
+                </select>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label>Start</label>
+                    <input type="datetime-local" name="date_start" class="form-control" required="required"/>
+                </div>
+                <div class="col-md-6">
+                    <label>End</label>
+                    <input type="datetime-local" name="date_end" class="form-control" required="required"/>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label>Notes</label>
+                <textarea name="notes" class="form-control"/>
+            </div>
+            <button type="submit" class="btn btn-primary">Request Viewing</button>
+        </form>
+    </t>
+</template>
+
+<template id="owner_portal_tickets" name="Owner Portal - Maintenance Tickets">
+    <t t-call="portal.portal_layout">
+        <h2>Maintenance Tickets</h2>
+        <p class="text-muted">Every maintenance ticket open or logged against your rooms, including any you report below.</p>
+        <table class="table mb-4">
+            <thead><tr><th>Subject</th><th>Room</th><th>Reported By</th><th>Status</th><th>External Team</th></tr></thead>
+            <tbody>
+                <tr t-if="not tickets"><td colspan="5" class="text-muted">No maintenance tickets yet.</td></tr>
+                <tr t-foreach="tickets" t-as="t_rec">
+                    <td><t t-esc="t_rec.name"/></td>
+                    <td><t t-esc="t_rec.next_room_id.name or '-'"/></td>
+                    <td><t t-esc="dict(t_rec._fields['raised_by_type'].selection).get(t_rec.raised_by_type)"/></td>
+                    <td><t t-esc="dict(t_rec._fields['next_state'].selection).get(t_rec.next_state)"/></td>
+                    <td>
+                        <span t-if="t_rec.requires_external_team" class="badge text-bg-info">Requested</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <h4>Report a Fault</h4>
+        <form action="/my/owner/tickets/new" method="post">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <div class="mb-3">
+                <label>Room</label>
+                <select name="room_id" class="form-select" required="required">
+                    <option t-foreach="rooms" t-as="room" t-att-value="room.id">
+                        <t t-esc="room.name"/> (<t t-esc="room.property_id.name"/>)
+                    </option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label>Subject</label>
+                <input type="text" name="name" class="form-control" required="required"/>
+            </div>
+            <div class="mb-3">
+                <label>Description</label>
+                <textarea name="description" class="form-control" placeholder="What did you see, and where exactly?"/>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit Ticket</button>
+        </form>
+    </t>
+</template>
+
+</odoo>

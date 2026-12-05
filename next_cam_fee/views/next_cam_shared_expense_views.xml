@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_cam_shared_expense_form" model="ir.ui.view">
+        <field name="name">next.cam.shared.expense.form</field>
+        <field name="model">next.cam.shared.expense</field>
+        <field name="arch" type="xml">
+            <form string="Shared Expense">
+                <header>
+                    <button name="action_allocate" type="object" string="Split Across Properties" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_reset" type="object" string="Undo Split" invisible="state != 'allocated'"
+                            confirm="Delete the property expenses created from this shared expense?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. General staff salary - October" readonly="state != 'draft'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="amount_total" readonly="state != 'draft'"/>
+                            <field name="currency_id" groups="base.group_multi_currency" readonly="state != 'draft'"/>
+                            <field name="split_method" widget="radio" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <label for="period_month" string="Period"/>
+                            <div class="o_row">
+                                <field name="period_month" readonly="state != 'draft'"/>
+                                <span>/</span>
+                                <field name="period_year" readonly="state != 'draft'"/>
+                            </div>
+                            <field name="receipt_file" filename="receipt_filename" widget="binary"/>
+                            <field name="receipt_filename" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Properties" name="properties">
+                            <field name="property_ids" readonly="state != 'draft'">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="cam_unit_count"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Property Shares" name="shares" invisible="state != 'allocated'">
+                            <field name="expense_ids" readonly="1">
+                                <list>
+                                    <field name="property_id"/>
+                                    <field name="category_id"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_next_cam_shared_expense_list" model="ir.ui.view">
+        <field name="name">next.cam.shared.expense.list</field>
+        <field name="model">next.cam.shared.expense</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="property_ids" widget="many2many_tags"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-success="state == 'allocated'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_next_cam_shared_expense" model="ir.actions.act_window">
+        <field name="name">Shared Expenses</field>
+        <field name="res_model">next.cam.shared.expense</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Split a cost across properties</p>
+            <p>e.g. general staff salary or allowance paid once for several buildings - each property gets
+               its share as a property expense on its CAM report.</p>
+        </field>
+    </record>
+</odoo>

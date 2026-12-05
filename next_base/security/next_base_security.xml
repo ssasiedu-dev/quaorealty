@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Property Owners see a room if EITHER it's individually assigned
+             to them via next.room.owner_id OR - only when no room-level
+             owner is set at all - they own the room's whole PROPERTY via
+             next.property.owner_ids.
+
+             This has to be an exclusive fallback (owner_id blank is
+             required for the property-level path), not a plain OR: a
+             property can have several co-owners who each own specific
+             rooms within it (confirmed live: Roxy Hotel has owner_ids
+             [ROXYMAN, NANA], with 101/201 individually owned by ROXYMAN
+             and 102/301 by NANA via next.room.owner_id). A plain OR would
+             let every co-owner see every room of a property any one of
+             them co-owns, which is exactly the privacy leak a previous,
+             briefly-shipped version of this rule had (NANA could see
+             ROXYMAN's rooms too). Property-level fallback exists purely
+             for the common single-owner case, where nobody ever bothers
+             setting owner_id per room - it only ever applies when a room
+             has no individual owner recorded. -->
+        <record id="rule_next_room_owner" model="ir.rule">
+            <field name="name">Property Owner: own rooms (direct, else via sole property ownership) only</field>
+            <field name="model_id" ref="model_next_room"/>
+            <field name="domain_force">['|',
+                ('owner_id.user_ids', 'in', [user.id]),
+                '&amp;', ('owner_id', '=', False), ('property_id.owner_ids.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('group_next_property_owner'))]"/>
+        </record>
+
+        <record id="rule_next_property_owner" model="ir.rule">
+            <field name="name">Property Owner: own properties only</field>
+            <field name="model_id" ref="model_next_property"/>
+            <field name="domain_force">[('owner_ids.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('group_next_property_owner'))]"/>
+        </record>
+
+        <record id="rule_next_reservation_owner" model="ir.rule">
+            <field name="name">Property Owner: reservations for own rooms only</field>
+            <field name="model_id" ref="model_next_reservation"/>
+            <field name="domain_force">['|',
+                ('room_ids.owner_id.user_ids', 'in', [user.id]),
+                '&amp;', ('room_ids.owner_id', '=', False), ('room_ids.property_id.owner_ids.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('group_next_property_owner'))]"/>
+        </record>
+
+        <record id="rule_next_folio_owner" model="ir.rule">
+            <field name="name">Property Owner: folios for own rooms only</field>
+            <field name="model_id" ref="model_next_folio"/>
+            <field name="domain_force">['|',
+                ('reservation_id.room_ids.owner_id.user_ids', 'in', [user.id]),
+                '&amp;', ('reservation_id.room_ids.owner_id', '=', False),
+                         ('reservation_id.room_ids.property_id.owner_ids.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('group_next_property_owner'))]"/>
+        </record>
+
+        <!-- These two had the matching ir.model.access.csv read grant for
+             Property Owner but NO rule at all - meaning, until now, any
+             property owner could read every OTHER property's/guest's folio
+             lines and payments company-wide. Same own-room scoping as
+             rule_next_folio_owner above, just one hop further via folio_id. -->
+        <record id="rule_next_folio_line_owner" model="ir.rule">
+            <field name="name">Property Owner: folio lines for own rooms only</field>
+            <field name="model_id" ref="model_next_folio_line"/>
+            <field name="domain_force">['|',
+                ('folio_id.reservation_id.room_ids.owner_id.user_ids', 'in', [user.id]),
+                '&amp;', ('folio_id.reservation_id.room_ids.owner_id', '=', False),
+                         ('folio_id.reservation_id.room_ids.property_id.owner_ids.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('group_next_property_owner'))]"/>
+        </record>
+
+        <record id="rule_next_folio_payment_owner" model="ir.rule">
+            <field name="name">Property Owner: folio payments for own rooms only</field>
+            <field name="model_id" ref="model_next_folio_payment"/>
+            <field name="domain_force">['|',
+                ('folio_id.reservation_id.room_ids.owner_id.user_ids', 'in', [user.id]),
+                '&amp;', ('folio_id.reservation_id.room_ids.owner_id', '=', False),
+                         ('folio_id.reservation_id.room_ids.property_id.owner_ids.user_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[(4, ref('group_next_property_owner'))]"/>
+        </record>
+
+        <!-- Internal staff: unrestricted on next_base models. -->
+        <record id="rule_next_room_internal" model="ir.rule">
+            <field name="name">Internal staff: all rooms</field>
+            <field name="model_id" ref="model_next_room"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <!-- Guest Portal: the access rows in ir.model.access.csv grant
+             base.group_portal plain read on next.room/next.reservation/
+             next.folio/next.folio.line (next_booking's portal controllers
+             in portal.py read these directly, un-sudo'd - a prior version
+             of this comment incorrectly assumed the controllers did their
+             own scoping, but they rely on ACL + rules exactly like every
+             other access path; without these rules, every portal read was
+             either an AccessError - which is why /my/counters silently
+             failed and the My Bookings/Service Requests cards never
+             appeared - or, had the ACL rows existed without these rules,
+             every guest would have been able to read every other guest's
+             bookings and bills). Each is scoped to "my own stay" only. -->
+        <record id="rule_next_reservation_portal_own" model="ir.rule">
+            <field name="name">Portal: own reservations only</field>
+            <field name="model_id" ref="model_next_reservation"/>
+            <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        </record>
+
+        <record id="rule_next_room_portal_own" model="ir.rule">
+            <field name="name">Portal: rooms on own reservations only</field>
+            <field name="model_id" ref="model_next_room"/>
+            <field name="domain_force">[('reservation_ids.partner_id', '=', user.partner_id.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        </record>
+
+        <record id="rule_next_folio_portal_own" model="ir.rule">
+            <field name="name">Portal: own folios only</field>
+            <field name="model_id" ref="model_next_folio"/>
+            <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        </record>
+
+        <record id="rule_next_folio_line_portal_own" model="ir.rule">
+            <field name="name">Portal: own folio lines only</field>
+            <field name="model_id" ref="model_next_folio_line"/>
+            <field name="domain_force">[('folio_id.partner_id', '=', user.partner_id.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        </record>
+
+    </data>
+</odoo>

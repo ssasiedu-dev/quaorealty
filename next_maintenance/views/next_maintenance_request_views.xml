@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_maintenance_request_form_next_inherit" model="ir.ui.view">
+        <field name="name">maintenance.request.form.next.inherit</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="NEXT Property Management">
+                    <field name="next_property_id"/>
+                    <field name="next_room_id"/>
+                    <field name="raised_by_type"/>
+                    <field name="reported_by_owner_id" invisible="raised_by_type != 'owner'" readonly="1"/>
+                    <field name="guest_phone" invisible="not guest_phone" widget="phone"/>
+                    <field name="assigned_officer_id"/>
+                    <field name="auto_block_room"/>
+                    <field name="actual_cost"/>
+                    <field name="service_request_id" readonly="1"/>
+                </group>
+                <group string="External Team" name="next_external_team">
+                    <field name="requires_external_team"/>
+                    <field name="external_contractor_name" invisible="not requires_external_team"/>
+                    <field name="external_contractor_phone" invisible="not requires_external_team" widget="phone"/>
+                    <field name="external_requested_by_id" readonly="1" invisible="not requires_external_team"/>
+                    <field name="external_requested_date" readonly="1" invisible="not requires_external_team"/>
+                    <field name="external_request_notes" invisible="not requires_external_team" colspan="2"/>
+                </group>
+            </xpath>
+            <xpath expr="//field[@name='stage_id']" position="after">
+                <field name="next_state" widget="statusbar"
+                       statusbar_visible="new,assigned,in_progress,resolved,verified"/>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_assign" string="Assign" type="object" class="btn-primary"
+                        invisible="next_state != 'new' or not assigned_officer_id"/>
+                <button name="action_start_progress" string="Start Work" type="object" class="btn-primary"
+                        invisible="next_state not in ('new', 'assigned')"/>
+                <button name="action_resolve" string="Mark Resolved" type="object" class="btn-primary"
+                        invisible="next_state != 'in_progress'"/>
+                <button name="action_verify" string="Verify &amp; Close" type="object" class="btn-primary"
+                        invisible="next_state != 'resolved'"
+                        groups="next_base.group_next_maintenance_supervisor,next_base.group_next_manager"/>
+                <button name="action_reopen" string="Reopen" type="object"
+                        invisible="next_state not in ('resolved', 'verified')"
+                        groups="next_base.group_next_maintenance_supervisor,next_base.group_next_manager"/>
+                <button name="action_request_external_team" string="Request External Team" type="object"
+                        invisible="requires_external_team or next_state == 'verified'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_maintenance_request_list_next_inherit" model="ir.ui.view">
+        <field name="name">maintenance.request.list.next.inherit</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="next_property_id" optional="show"/>
+                <field name="next_room_id"/>
+                <field name="guest_phone" optional="hide"/>
+                <field name="next_state"/>
+                <field name="requires_external_team" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_next_maintenance_request" model="ir.actions.act_window">
+        <field name="name">Maintenance Requests</field>
+        <field name="res_model">maintenance.request</field>
+        <field name="view_mode">kanban,list,form</field>
+        <!-- Was next_room_id != False, which hid every property-wide ticket
+             (preventive tickets for a generator/pool pump, common-area
+             faults) the moment it was saved. -->
+        <field name="domain">[('next_property_id', '!=', False)]</field>
+        <field name="context">{'default_maintenance_type': 'corrective'}</field>
+    </record>
+
+    <record id="view_maintenance_request_search_next_inherit" model="ir.ui.view">
+        <field name="name">maintenance.request.search.next.inherit</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="next_property_id"/>
+                <field name="next_room_id"/>
+                <filter string="Awaiting Verification" name="next_awaiting_verification"
+                        domain="[('next_state', '=', 'resolved')]"/>
+                <filter string="Open (NEXT)" name="next_open" domain="[('next_state', '!=', 'verified')]"/>
+                <filter string="Property" name="next_group_property" domain="[]"
+                        context="{'group_by': 'next_property_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

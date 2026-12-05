@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_cam_report_wizard_form" model="ir.ui.view">
+        <field name="name">next.cam.report.wizard.form</field>
+        <field name="model">next.cam.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="CAM Monthly Report">
+                <group>
+                    <group>
+                        <field name="period_id" options="{'no_create': True}"/>
+                        <field name="property_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                    <group string="Include">
+                        <field name="show_receipts"/>
+                        <field name="show_cam_vs_expenses"/>
+                        <field name="show_admin_ops"/>
+                        <field name="show_defaulters"/>
+                        <field name="defaulters_only_owing" invisible="not show_defaulters"/>
+                        <field name="show_waivers"/>
+                        <field name="show_ytd"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Print PDF" class="btn-primary"/>
+                    <button name="action_preview" type="object" string="Preview"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_next_cam_report_wizard" model="ir.actions.act_window">
+        <field name="name">CAM Monthly Report</field>
+        <field name="res_model">next.cam.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

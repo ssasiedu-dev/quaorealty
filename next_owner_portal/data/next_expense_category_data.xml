@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lines of the monthly Administration &amp; Operations report. noupdate so
+         managers can rename/archive them without an upgrade undoing it. -->
+    <data noupdate="1">
+        <record id="expense_category_electricity" model="next.expense.category">
+            <field name="name">Electricity (Common Areas)</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">utilities</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="expense_category_water_treatment" model="next.expense.category">
+            <field name="name">Water Treatment</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">utilities</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="expense_category_water_bill" model="next.expense.category">
+            <field name="name">Water Bill</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">utilities</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="expense_category_generator" model="next.expense.category">
+            <field name="name">Generator Sets</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">utilities</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="expense_category_pool_cleaning" model="next.expense.category">
+            <field name="name">Pool Cleaning</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="expense_category_paint_external" model="next.expense.category">
+            <field name="name">Paint External</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">repairs</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="expense_category_lift" model="next.expense.category">
+            <field name="name">Lift</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">repairs</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="expense_category_cleaning_waste" model="next.expense.category">
+            <field name="name">Cleaning &amp; Waste Disposal</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="expense_category_repairs" model="next.expense.category">
+            <field name="name">Repairs and Maintenance</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">repairs</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="expense_category_legal" model="next.expense.category">
+            <field name="name">Legal/Professional Expense</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">100</field>
+        </record>
+        <record id="expense_category_other_general" model="next.expense.category">
+            <field name="name">Other General Expense</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">other</field>
+            <field name="sequence">110</field>
+        </record>
+        <record id="expense_category_transport" model="next.expense.category">
+            <field name="name">Transportation</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">120</field>
+        </record>
+        <record id="expense_category_labour" model="next.expense.category">
+            <field name="name">Workmanship / Labour Cost</field>
+            <field name="section">operations</field>
+            <field name="legacy_category">repairs</field>
+            <field name="sequence">130</field>
+        </record>
+        <record id="expense_category_salaries" model="next.expense.category">
+            <field name="name">Salaries and Wages</field>
+            <field name="section">payroll</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="expense_category_allowances" model="next.expense.category">
+            <field name="name">Staff Allowances</field>
+            <field name="section">payroll</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="expense_category_general_salary" model="next.expense.category">
+            <field name="name">General Staff Salary</field>
+            <field name="section">payroll</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="expense_category_general_allowance" model="next.expense.category">
+            <field name="name">General Staff Allowance</field>
+            <field name="section">payroll</field>
+            <field name="legacy_category">overhead</field>
+            <field name="sequence">40</field>
+        </record>
+    </data>
+</odoo>
