@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - Owner Portal',
-    'version': '19.0.1.4.0',
+    'version': '19.0.1.5.0',
     'category': 'Industries/Hospitality',
     'summary': 'Owner BI dashboard, manual net revenue, expenses, settlement statements, property viewings',
     'description': """
@@ -24,6 +24,7 @@ NEXT Property Management - Owner Portal
         'security/next_owner_portal_security.xml',
         'security/ir.model.access.csv',
         'data/next_sequence_data.xml',
+        'data/next_expense_category_data.xml',
         'report/next_owner_settlement_report.xml',
         'report/next_owner_settlement_templates.xml',
         'report/next_profitability_report.xml',

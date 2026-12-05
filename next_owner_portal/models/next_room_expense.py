@@ -1,39 +1,133 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
+
+from .next_expense_category import LEGACY_CATEGORIES
 
 
 class NextRoomExpense(models.Model):
     """Internal expense entries (utilities, repairs, supplies, commissions,
-    overhead) linked to a room/property, period-based. Feeds the internal
-    net-income calculation that management reconciles against the manual
-    `next.owner.net.revenue` figure BEFORE anything publishes to the owner.
+    overhead) linked to a room or to a property as a whole, period-based.
+    Feeds the internal net-income calculation that management reconciles
+    against the manual `next.owner.net.revenue` figure BEFORE anything
+    publishes to the owner, and the CAM fee expense reports (next_cam_fee).
     This model and its computed net-income are never shown on the Owner
-    Portal directly."""
+    Portal directly.
+
+    Two entry points share this one model: "Room Expenses" (scope=room,
+    room required) and "Property Expenses" (scope=property, no room -
+    common-area electricity, security, cleaning, staff salaries...)."""
     _name = 'next.room.expense'
     _description = 'Room/Property Expense'
-    _order = 'period_year desc, period_month desc'
+    _inherit = ['mail.thread']
+    _order = 'period_year desc, period_month desc, date desc, id desc'
+    _rec_name = 'description'
 
-    property_id = fields.Many2one('next.property', required=True)
-    room_id = fields.Many2one('next.room', help='Leave empty for a property-level expense.')
+    scope = fields.Selection([
+        ('room', 'Room Expense'),
+        ('property', 'Property Expense'),
+    ], string='Expense For', compute='_compute_scope', store=True, readonly=False, required=True,
+        precompute=True, tracking=True,
+        help='Room: a cost incurred for one specific room/apartment. '
+             'Property: a cost for the building as a whole, not tied to any room.')
+    property_id = fields.Many2one('next.property', required=True, tracking=True, index=True)
+    room_id = fields.Many2one('next.room', domain="[('property_id', '=', property_id)]", tracking=True,
+                              help='Only for room expenses.')
+    company_id = fields.Many2one(related='property_id.company_id', store=True)
 
-    category = fields.Selection([
-        ('utilities', 'Utilities'),
-        ('repairs', 'Repairs'),
-        ('supplies', 'Supplies'),
-        ('commissions', 'Commissions'),
-        ('overhead', 'Overhead'),
-        ('other', 'Other'),
-    ], required=True, default='other')
+    date = fields.Date(string='Expense Date', default=fields.Date.context_today, tracking=True)
+    category_id = fields.Many2one('next.expense.category', string='Category', tracking=True,
+                                  help='Line item on the Administration & Operations report.')
+    category = fields.Selection(
+        LEGACY_CATEGORIES, string='Expense Type', required=True, default='other',
+        compute='_compute_category', store=True, readonly=False, precompute=True)
 
-    period_month = fields.Selection([(str(i), str(i)) for i in range(1, 13)], required=True)
+    period_month = fields.Selection([(str(i), str(i)) for i in range(1, 13)], required=True,
+                                    default=lambda self: str(fields.Date.today().month))
     # Char, not Integer - see next_owner_net_revenue.py for why (avoids the
     # "2,026" thousands-separator bug on a plain year label).
     period_year = fields.Char(required=True, default=lambda self: str(fields.Date.today().year))
 
-    amount = fields.Monetary(required=True)
+    amount = fields.Monetary(required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True,
-                                   default=lambda self: self.env.company.currency_id)
+                                  default=lambda self: self.env.company.currency_id)
     description = fields.Char()
+    vendor_id = fields.Many2one('res.partner', string='Paid To')
+    reference = fields.Char(string='Receipt / Invoice No.')
+
+    receipt_file = fields.Binary(string='Receipt', attachment=True, copy=False,
+                                 help='Scan or photo of the receipt/invoice, kept as proof of the expense.')
+    receipt_filename = fields.Char(string='Receipt File Name', copy=False)
+    has_receipt = fields.Boolean(compute='_compute_has_receipt', store=True, string='Receipt Attached')
+
+    @api.depends('category_id', 'description', 'property_id', 'room_id', 'amount')
+    def _compute_display_name(self):
+        for rec in self:
+            label = rec.description or rec.category_id.name or dict(LEGACY_CATEGORIES).get(rec.category, '')
+            where = rec.room_id.display_name if rec.room_id else rec.property_id.name
+            rec.display_name = ' - '.join(p for p in (label, where) if p) or _('Expense')
+
+    @api.depends('room_id')
+    def _compute_scope(self):
+        for rec in self:
+            if rec.room_id:
+                rec.scope = 'room'
+            elif not rec.scope:
+                rec.scope = 'property'
+
+    @api.depends('category_id')
+    def _compute_category(self):
+        for rec in self:
+            rec.category = rec.category_id.legacy_category or rec.category or 'other'
+
+    @api.depends('receipt_file')
+    def _compute_has_receipt(self):
+        for rec in self:
+            rec.has_receipt = bool(rec.receipt_file)
+
+    @api.onchange('date')
+    def _onchange_date_period(self):
+        if self.date:
+            self.period_month = str(self.date.month)
+            self.period_year = str(self.date.year)
+
+    @api.onchange('scope')
+    def _onchange_scope(self):
+        if self.scope == 'property':
+            self.room_id = False
+
+    @api.onchange('room_id')
+    def _onchange_room_id(self):
+        if self.room_id:
+            self.property_id = self.room_id.property_id
+
+    @api.constrains('scope', 'room_id')
+    def _check_scope_room(self):
+        for rec in self:
+            if rec.scope == 'room' and not rec.room_id:
+                raise ValidationError(_("Choose the room this expense was incurred for, or record it as a "
+                                        "Property Expense instead."))
+            if rec.scope == 'property' and rec.room_id:
+                raise ValidationError(_("A property expense is not tied to a room - clear the Room field "
+                                        "or record it as a Room Expense."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('date') and not vals.get('period_month'):
+                d = fields.Date.to_date(vals['date'])
+                vals.setdefault('period_month', str(d.month))
+                vals.setdefault('period_year', str(d.year))
+        return super().create(vals_list)
+
+    def action_download_receipt(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_url',
+            'url': '/web/content/next.room.expense/%s/receipt_file/%s?download=true' % (
+                self.id, self.receipt_filename or 'receipt'),
+            'target': 'new',
+        }
 
 
 class NextRoomNetIncome(models.Model):
@@ -107,7 +201,15 @@ class NextPropertyProfitability(models.Model):
             })
             revenue += result['room_revenue']
             expenses += result['allocated_expenses']
+        # Building-wide costs (common-area power, security, cleaning...) are
+        # not allocated to any room but still reduce the property's result.
+        property_expenses = sum(self.env['next.room.expense'].search([
+            ('property_id', '=', self.id), ('room_id', '=', False),
+            ('period_month', '=', str(period_month)), ('period_year', '=', str(period_year)),
+        ]).mapped('amount'))
+        expenses += property_expenses
         return {
             'property': self, 'revenue': revenue, 'expenses': expenses,
+            'property_expenses': property_expenses,
             'net_income': revenue - expenses, 'rooms': room_rows,
         }

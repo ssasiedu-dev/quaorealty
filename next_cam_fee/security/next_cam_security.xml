@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="rule_next_cam_period_company" model="ir.rule">
+            <field name="name">CAM Period: multi-company</field>
+            <field name="model_id" ref="model_next_cam_period"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_next_cam_charge_company" model="ir.rule">
+            <field name="name">CAM Charge: multi-company</field>
+            <field name="model_id" ref="model_next_cam_charge"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_next_cam_payment_company" model="ir.rule">
+            <field name="name">CAM Receipt: multi-company</field>
+            <field name="model_id" ref="model_next_cam_payment"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_next_cam_waiver_company" model="ir.rule">
+            <field name="name">CAM Waiver: multi-company</field>
+            <field name="model_id" ref="model_next_cam_waiver"/>
+            <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_next_cam_shared_expense_company" model="ir.rule">
+            <field name="name">CAM Shared Expense: multi-company</field>
+            <field name="model_id" ref="model_next_cam_shared_expense"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+    </data>
+</odoo>

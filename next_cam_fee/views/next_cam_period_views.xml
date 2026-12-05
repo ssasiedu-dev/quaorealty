@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_cam_period_form" model="ir.ui.view">
+        <field name="name">next.cam.period.form</field>
+        <field name="model">next.cam.period</field>
+        <field name="arch" type="xml">
+            <form string="CAM Period">
+                <header>
+                    <button name="action_generate_charges" type="object" string="Raise CAM Charges"
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_generate_charges" type="object" string="Charge New Units"
+                            invisible="state != 'open'"
+                            help="Raise this month's fee for units added since the charges were raised."/>
+                    <button name="action_open_report" type="object" string="Monthly Report"
+                            class="btn-primary" invisible="state == 'draft'"/>
+                    <button name="action_close" type="object" string="Close Month" invisible="state != 'open'"
+                            groups="next_base.group_next_manager"
+                            confirm="Closing the month locks its charges, receipts and waivers. Continue?"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state != 'closed'"
+                            groups="next_base.group_next_manager"/>
+                    <button name="action_reset_charges" type="object" string="Delete Charges"
+                            invisible="state != 'open'" groups="next_base.group_next_manager"
+                            confirm="Delete every monthly charge raised for this period?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_charges" type="object" class="oe_stat_button" icon="fa-list">
+                            <field name="charge_count" widget="statinfo" string="Units Charged"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="Month"/></h1>
+                    </div>
+                    <group>
+                        <group string="Month">
+                            <field name="date_from" readonly="charge_count"/>
+                            <field name="date_to"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="charge_count"/>
+                        </group>
+                        <group string="Exchange Rate">
+                            <field name="cam_currency_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="local_currency_id"/>
+                            <field name="exchange_rate" string="Local per 1 CAM unit"/>
+                            <div colspan="2" class="text-muted small">
+                                e.g. 1 USD = 12.00 GHS: expenses in local currency are divided by this rate on the CAM reports.
+                            </div>
+                        </group>
+                    </group>
+                    <group string="Totals" invisible="state == 'draft'">
+                        <group>
+                            <field name="amount_expected"/>
+                            <field name="amount_received"/>
+                        </group>
+                        <group>
+                            <field name="amount_owing"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Properties" name="properties">
+                            <field name="property_ids" readonly="state == 'closed'">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="cam_unit_count"/>
+                                    <field name="cam_monthly_expected"/>
+                                    <field name="cam_currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_next_cam_period_list" model="ir.ui.view">
+        <field name="name">next.cam.period.list</field>
+        <field name="model">next.cam.period</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="exchange_rate"/>
+                <field name="charge_count" string="Units"/>
+                <field name="amount_expected" sum="Total"/>
+                <field name="amount_received" sum="Total"/>
+                <field name="amount_owing" sum="Total"/>
+                <field name="cam_currency_id" column_invisible="True"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'closed'"
+                       decoration-info="state == 'open'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_next_cam_period" model="ir.actions.act_window">
+        <field name="name">CAM Periods</field>
+        <field name="res_model">next.cam.period</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Open the first CAM month</p>
+            <p>Choose the month and its exchange rate, then raise the CAM charges for every billable
+               apartment. Receipts, waivers and expenses dated in the month are reported against it.</p>
+        </field>
+    </record>
+</odoo>

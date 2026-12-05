@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_cam_styles">
+        <style>
+            .cam-page { font-family: Arial, Helvetica, sans-serif; color: #1F2937; font-size: 12px; }
+            .cam-banner { background: #1E3A6E; background: linear-gradient(90deg, #111827 0%, #2B4C86 55%, #1E3A6E 100%);
+                          color: #FFFFFF; padding: 18px 24px; margin-bottom: 18px; }
+            .cam-banner h2 { margin: 0; font-size: 26px; font-weight: 400; letter-spacing: .5px; color: #FFFFFF; }
+            .cam-banner .cam-sub { font-size: 12px; opacity: .8; margin-top: 4px; }
+            table.cam { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+            table.cam th { background: #4472C4; color: #FFFFFF; font-weight: bold; padding: 6px 8px;
+                           border: 1px solid #FFFFFF; text-transform: uppercase; font-size: 12px; }
+            table.cam td { padding: 5px 8px; border: 1px solid #FFFFFF; }
+            table.cam tr.odd td { background: #E9EBF5; }
+            table.cam tr.even td { background: #CFD5EA; }
+            table.cam td.num, table.cam th.num { text-align: right; white-space: nowrap; }
+            table.cam td.label { text-transform: uppercase; }
+            table.cam tr.total td { font-weight: bold; background: #CFD5EA; border-top: 2px solid #4472C4; }
+            table.cam tr.section td { font-weight: bold; background: #DDE3F3; }
+            .cam-neg { color: #C00000; text-decoration: underline; font-weight: bold; }
+            .cam-pos { text-decoration: underline; font-weight: bold; }
+            .cam-note { color: #6B7280; font-size: 10px; margin-top: 6px; }
+            .cam-break { page-break-before: always; }
+            .cam-comment { font-size: 10px; }
+        </style>
+    </template>
+
+    <template id="report_cam_banner">
+        <div class="cam-banner">
+            <h2 t-out="title"/>
+            <div class="cam-sub" t-if="sub" t-out="sub"/>
+        </div>
+    </template>
+
+    <template id="report_cam_monthly">
+        <!-- web.basic_layout already wraps the page in web.html_container -->
+        <t t-call="web.basic_layout">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="d" t-value="o._get_report_data()"/>
+                <t t-set="props" t-value="d['properties']"/>
+                <t t-set="ccy" t-value="d['cam_currency'].symbol or d['cam_currency'].name"/>
+                <t t-set="lcy" t-value="d['local_currency'].name"/>
+                <t>
+                    <t t-call="next_cam_fee.report_cam_styles"/>
+                    <div class="page cam-page">
+                        <!-- 1. Receipts analysis -->
+                        <t t-foreach="d['pages']" t-as="pg">
+                        <div t-att-class="'cam-break' if pg_index else ''">
+                        <t t-set="block" t-value="pg.get('block')"/>
+                        <div t-if="pg['kind'] == 'receipts'">
+                            <t t-call="next_cam_fee.report_cam_banner">
+                                <t t-set="title" t-value="'CAM FEE RECEIPTS ANALYSIS %s' % d['month_label']"/>
+                                <t t-set="sub" t-value="o.company_id.name"/>
+                            </t>
+                            <table class="cam">
+                                <thead><tr>
+                                    <th></th>
+                                    <th t-foreach="props" t-as="p" class="num" t-out="p.name"/>
+                                </tr></thead>
+                                <tbody>
+                                    <tr class="even"><td></td><td t-foreach="props" t-as="p" class="num" style="text-align:center;" t-out="ccy"/></tr>
+                                    <tr class="odd"><td class="label">CAM fee expected for <t t-out="d['month_short']"/></td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['figures'][p.id]['expected'])"/></tr>
+                                    <tr class="even"><td class="label">CAM fee received for <t t-out="d['month_short']"/></td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['figures'][p.id]['current'])"/></tr>
+                                    <tr class="odd"><td class="label">CAM fee in arrears received</td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['figures'][p.id]['arrears'])"/></tr>
+                                    <tr class="even"><td class="label">CAM fee received in advance</td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['figures'][p.id]['advance'])"/></tr>
+                                    <tr class="total"><td class="label">Total CAM fees received in <t t-out="d['month_short']"/></td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['figures'][p.id]['total'])"/></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 2. CAM fee to expenses -->
+                        <div t-if="pg['kind'] == 'cam_vs_exp'">
+                            <t t-call="next_cam_fee.report_cam_banner">
+                                <t t-set="title" t-value="'CAM FEE TO EXPENSES MADE - %s' % d['month_label']"/>
+                                <t t-set="sub" t-value="'Expenses converted at 1 %s = %s %s' % (d['cam_currency'].name, '{:,.4f}'.format(d['rate']).rstrip('0').rstrip('.'), lcy)"/>
+                            </t>
+                            <table class="cam">
+                                <thead><tr>
+                                    <th></th>
+                                    <th t-foreach="props" t-as="p" class="num" t-out="p.name"/>
+                                </tr></thead>
+                                <tbody>
+                                    <tr class="even"><td></td><td t-foreach="props" t-as="p" class="num" style="text-align:center;" t-out="ccy"/></tr>
+                                    <tr class="odd"><td class="label">CAM fee received for the month (<t t-out="d['month_short']"/>)</td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['cam_vs_exp'][p.id]['received_current'])"/></tr>
+                                    <tr class="even"><td class="label">Expenses made for the month (<t t-out="d['month_short']"/>)</td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(-d['cam_vs_exp'][p.id]['expenses'])"/></tr>
+                                    <tr class="total"><td class="label">Surplus / (deficit)</td>
+                                        <td t-foreach="props" t-as="p" class="num">
+                                            <t t-set="v" t-value="d['cam_vs_exp'][p.id]['surplus_current']"/>
+                                            <span t-att-class="'cam-neg' if v &lt; 0 else 'cam-pos'" t-out="o.fmt(v, blank_zero=False)"/>
+                                        </td></tr>
+                                    <tr class="odd"><td class="label">Total CAM received incl. arrears &amp; advance</td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['cam_vs_exp'][p.id]['received_total'])"/></tr>
+                                    <tr class="even"><td class="label">Surplus / (deficit) on total receipts</td>
+                                        <td t-foreach="props" t-as="p" class="num">
+                                            <t t-set="v" t-value="d['cam_vs_exp'][p.id]['surplus_total']"/>
+                                            <span t-att-class="'cam-neg' if v &lt; 0 else ''" t-out="o.fmt(v, blank_zero=False)"/>
+                                        </td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 3. Administration & Operations -->
+                        <div t-if="pg['kind'] == 'admin_ops'">
+                            <t t-call="next_cam_fee.report_cam_banner">
+                                <t t-set="title" t-value="'Administration and Operations report for the Month of %s %s' % (d['month_short'].title(), d['year'])"/>
+                                <t t-set="sub" t-value="False"/>
+                            </t>
+                            <table class="cam" style="font-size:11px;">
+                                <thead><tr>
+                                    <th>Category</th>
+                                    <th t-foreach="props" t-as="p" class="num" t-out="p.name"/>
+                                </tr></thead>
+                                <tbody>
+                                    <t t-foreach="d['admin_ops']['sections']" t-as="sec">
+                                        <tr class="section"><td t-out="sec['label']"/>
+                                            <td t-foreach="props" t-as="p" class="num" style="text-align:center;" t-out="lcy"/></tr>
+                                        <t t-foreach="sec['rows']" t-as="row">
+                                            <tr t-att-class="'odd' if row_index % 2 == 0 else 'even'">
+                                                <td style="padding-left:18px;" t-out="row['label']"/>
+                                                <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(row['values'].get(p.id, 0.0), blank_zero=True) if row['values'].get(p.id) else ''"/>
+                                            </tr>
+                                        </t>
+                                        <tr class="total"><td>Sub Total</td>
+                                            <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(sec['subtotal'][p.id], blank_zero=False)"/></tr>
+                                    </t>
+                                    <tr class="total" style="font-size:13px;"><td>TOTAL IN <t t-out="lcy"/></td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['admin_ops']['total_local'][p.id], blank_zero=False)"/></tr>
+                                    <tr class="total" style="font-size:13px;"><td>TOTAL IN <t t-out="d['cam_currency'].name"/> (<t t-out="ccy"/>)</td>
+                                        <td t-foreach="props" t-as="p" class="num" t-out="o.fmt(d['admin_ops']['total_cam'][p.id], blank_zero=False)"/></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 4. Defaulters per property -->
+                        <t t-if="pg['kind'] == 'defaulters'">
+                            <t t-if="block">
+                                <div>
+                                    <t t-call="next_cam_fee.report_cam_banner">
+                                        <t t-set="title" t-value="'CAM FEE DEFAULTERS (%s) AS AT %s END %s' % (block['property'].name.upper(), d['month_short'], d['year'])"/>
+                                        <t t-set="sub" t-value="'%s unit(s) owing at month end' % block['owing_count']"/>
+                                    </t>
+                                    <table class="cam" style="font-size:10.5px;">
+                                        <thead><tr>
+                                            <th>Apt No.</th>
+                                            <th>Apt Type</th>
+                                            <th>Homeowner</th>
+                                            <th class="num">Amount / Month</th>
+                                            <th class="num">Owing at Start of <t t-out="d['month_short']"/></th>
+                                            <th t-if="block['any_adjusted']" class="num">Adjustments</th>
+                                            <th class="num">Amount Paid in <t t-out="d['month_short']"/></th>
+                                            <th t-if="block['any_waived']" class="num">Waived</th>
+                                            <th class="num">Amount Owing</th>
+                                            <th style="width:32%;">Comments</th>
+                                        </tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="block['lines']" t-as="c" t-att-class="'odd' if c_index % 2 == 0 else 'even'">
+                                                <td t-out="c.room_id.name"/>
+                                                <td t-out="c.room_type_id.name"/>
+                                                <td t-out="c.partner_id.name or ''"/>
+                                                <td class="num" t-out="o.fmt(c.amount, blank_zero=False)"/>
+                                                <td class="num" t-out="o.fmt(c.opening_balance, blank_zero=False)"/>
+                                                <td t-if="block['any_adjusted']" class="num" t-out="o.fmt(c.amount_adjusted)"/>
+                                                <td class="num" t-out="o.fmt(c.amount_paid, blank_zero=False)"/>
+                                                <td t-if="block['any_waived']" class="num" t-out="o.fmt(c.amount_waived)"/>
+                                                <td class="num">
+                                                    <span t-att-class="'cam-neg' if c.closing_balance &gt; 0.005 else ''" t-out="o.fmt(c.closing_balance, blank_zero=False)"/>
+                                                </td>
+                                                <td class="cam-comment" t-out="c.comment or ''"/>
+                                            </tr>
+                                            <tr class="total">
+                                                <td></td><td></td><td>TOTAL</td>
+                                                <td class="num" t-out="o.fmt(block['totals']['amount'], blank_zero=False)"/>
+                                                <td class="num" t-out="o.fmt(block['totals']['opening'], blank_zero=False)"/>
+                                                <td t-if="block['any_adjusted']"></td>
+                                                <td class="num" t-out="o.fmt(block['totals']['paid'], blank_zero=False)"/>
+                                                <td t-if="block['any_waived']" class="num" t-out="o.fmt(block['totals']['waived'])"/>
+                                                <td class="num" t-out="o.fmt(block['totals']['closing'], blank_zero=False)"/>
+                                                <td></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="cam-note" t-if="o.defaulters_only_owing">
+                                        Only units owing at month end are listed; totals cover every unit of the property.
+                                    </div>
+                                        </div>
+                            </t>
+                        </t>
+
+                        <!-- 5. Waivers -->
+                        <t t-if="pg['kind'] == 'waivers'">
+                            <t t-if="block">
+                                <div>
+                                    <t t-call="next_cam_fee.report_cam_banner">
+                                        <t t-set="title" t-value="'%s CAM FEES WAIVED OFF - %s' % (block['property'].name.upper(), d['month_label'])"/>
+                                        <t t-set="sub" t-value="False"/>
+                                    </t>
+                                    <table class="cam" style="font-size:13px;">
+                                        <thead><tr>
+                                            <th>Apt No</th><th>Apt Type</th><th>Homeowner</th><th>Reason</th>
+                                            <th class="num">Amount (<t t-out="ccy"/>)</th>
+                                        </tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="block['lines']" t-as="w" t-att-class="'odd' if w_index % 2 == 0 else 'even'">
+                                                <td t-out="w.room_id.name"/>
+                                                <td t-out="w.room_type_id.name"/>
+                                                <td t-out="w.partner_id.name or ''"/>
+                                                <td class="cam-comment" t-out="w.reason or ''"/>
+                                                <td class="num" t-out="o.fmt(w.amount, blank_zero=False)"/>
+                                            </tr>
+                                            <tr class="total"><td></td><td></td><td></td><td>TOTAL</td>
+                                                <td class="num" t-out="o.fmt(block['total'], blank_zero=False)"/></tr>
+                                        </tbody>
+                                    </table>
+                                        </div>
+                            </t>
+                        </t>
+
+                        <!-- 6. Year to date per property -->
+                        <t t-if="pg['kind'] == 'ytd'">
+                            <t t-if="block">
+                                <div>
+                                    <t t-call="next_cam_fee.report_cam_banner">
+                                        <t t-set="title" t-value="'CAMFEE ANALYSIS %s AS AT %s %s' % (block['property'].name.upper(), d['month_short'], d['year'])"/>
+                                        <t t-set="sub" t-value="'All amounts in %s' % d['cam_currency'].name"/>
+                                    </t>
+                                    <t t-set="ms" t-value="block['months']"/>
+                                    <table class="cam" style="font-size:10px;">
+                                        <thead><tr>
+                                            <th></th>
+                                            <th t-foreach="ms" t-as="m" class="num" t-out="m['label']"/>
+                                        </tr></thead>
+                                        <tbody>
+                                            <tr class="odd"><td class="label">CAM fee expected for the month</td>
+                                                <td t-foreach="ms" t-as="m" class="num" t-out="o.fmt(m['expected'])"/></tr>
+                                            <tr class="even"><td class="label">Expenses made in the month</td>
+                                                <td t-foreach="ms" t-as="m" class="num" t-out="o.fmt(m['expenses'])"/></tr>
+                                            <tr class="total"><td></td>
+                                                <td t-foreach="ms" t-as="m" class="num">
+                                                    <span t-att-class="'cam-neg' if m['diff_expected'] &lt; 0 else ''" t-out="o.fmt(m['diff_expected'], blank_zero=False)"/></td></tr>
+
+                                            <tr class="odd"><td class="label">Expenses made in the month</td>
+                                                <td t-foreach="ms" t-as="m" class="num" t-out="o.fmt(m['expenses'])"/></tr>
+                                            <tr class="even"><td class="label">CAM fees received in the month</td>
+                                                <td t-foreach="ms" t-as="m" class="num" t-out="o.fmt(m['received'])"/></tr>
+                                            <tr class="total"><td class="label">Total</td>
+                                                <td t-foreach="ms" t-as="m" class="num">
+                                                    <span t-att-class="'cam-neg' if m['diff_received'] &lt; 0 else ''" t-out="o.fmt(m['diff_received'], blank_zero=False)"/></td></tr>
+
+                                            <tr class="odd"><td class="label">Expenses made in the month</td>
+                                                <td t-foreach="ms" t-as="m" class="num" t-out="o.fmt(m['expenses'])"/></tr>
+                                            <tr class="even"><td class="label">CAM fees received for the month</td>
+                                                <td t-foreach="ms" t-as="m" class="num" t-out="o.fmt(m['received_current'])"/></tr>
+                                            <tr class="total"><td class="label">Actual</td>
+                                                <td t-foreach="ms" t-as="m" class="num">
+                                                    <span t-att-class="'cam-neg' if m['diff_actual'] &lt; 0 else ''" t-out="o.fmt(m['diff_actual'], blank_zero=False)"/></td></tr>
+                                        </tbody>
+                                    </table>
+                                    <div class="cam-note">
+                                        Expected - expenses; total received (incl. arrears &amp; advance) - expenses;
+                                        received for the month - expenses ("Actual").
+                                    </div>
+                                        </div>
+                            </t>
+                        </t>
+                        </div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

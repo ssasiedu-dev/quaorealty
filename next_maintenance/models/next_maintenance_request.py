@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class MaintenanceRequest(models.Model):
@@ -10,7 +11,8 @@ class MaintenanceRequest(models.Model):
     auto-block-room-while-open behaviour."""
     _inherit = 'maintenance.request'
 
-    next_room_id = fields.Many2one('next.room', string='Room')
+    next_room_id = fields.Many2one('next.room', string='Room',
+                                   domain="[('property_id', '=?', next_property_id)]")
     # Was a plain related=next_room_id.property_id - but a preventive ticket
     # against PROPERTY-WIDE equipment (generator, pool pump, lobby AC - see
     # next_maintenance_equipment.py) has no next_room_id at all, so it fell
@@ -18,13 +20,18 @@ class MaintenanceRequest(models.Model):
     # property-scoped report/dashboard (the per-property Manager Dashboard
     # this field exists for). Falls back to the equipment's own property
     # when there's no room.
+    # Editable (readonly=False) so a property-wide job with no room and no
+    # equipment - a broken corridor light, a gate motor - can still be
+    # logged against its property and show up in the NEXT menu/reports.
     next_property_id = fields.Many2one(
-        'next.property', string='Property', compute='_compute_next_property_id', store=True)
+        'next.property', string='Property', compute='_compute_next_property_id', store=True,
+        readonly=False, index=True)
 
     @api.depends('next_room_id.property_id', 'equipment_id.next_property_id')
     def _compute_next_property_id(self):
         for rec in self:
-            rec.next_property_id = rec.next_room_id.property_id or rec.equipment_id.next_property_id
+            rec.next_property_id = (rec.next_room_id.property_id or rec.equipment_id.next_property_id
+                                    or rec.next_property_id)
 
     raised_by_type = fields.Selection([
         ('guest', 'Guest (Portal)'),
@@ -105,13 +112,62 @@ class MaintenanceRequest(models.Model):
                 )))
             # next_sms: 'External team requested' trigger fires to maintenance supervisors here.
 
+    # ------------------------------------------------------------------
+    # Stage <-> next_state sync
+    # ------------------------------------------------------------------
+    @api.model
+    def _next_get_stage(self, kind):
+        """Native maintenance stage matching a NEXT state: 'new' (New
+        Request), 'progress' (In Progress) or 'done' (Repaired - a done
+        stage). Falls back to searching by the done flag if the native
+        stages were renamed or deleted."""
+        xmlids = {'new': 'maintenance.stage_0', 'progress': 'maintenance.stage_1',
+                  'done': 'maintenance.stage_3'}
+        Stage = self.env['maintenance.stage']
+        stage = self.env.ref(xmlids[kind], raise_if_not_found=False)
+        if stage and bool(stage.done) == (kind == 'done'):
+            return stage
+        if kind == 'done':
+            return Stage.search([('done', '=', True)], order='sequence, id', limit=1)
+        open_stages = Stage.search([('done', '=', False)], order='sequence, id')
+        if kind == 'progress' and len(open_stages) > 1:
+            return open_stages[1]
+        return open_stages[:1]
+
+    def _next_state_vals(self, state, stage_kind):
+        vals = {'next_state': state}
+        stage = self._next_get_stage(stage_kind)
+        if stage:
+            vals['stage_id'] = stage.id
+        return vals
+
+    # Room blocking is a side effect of the ticket, not something the
+    # maintenance user edits directly - they only have read access to
+    # next.room, which is why creating/closing a room ticket used to fail
+    # with an access error for maintenance staff. Done as superuser here.
+    def _next_block_room(self):
+        for rec in self:
+            if rec.auto_block_room and rec.next_room_id:
+                rec.next_room_id.sudo().action_set_blocked(reason='Maintenance: %s' % rec.name)
+
+    def _next_release_room(self):
+        for rec in self:
+            room = rec.next_room_id.sudo()
+            if rec.auto_block_room and room and room.status == 'grey_blocked':
+                other_open = self.sudo().search_count([
+                    ('id', '!=', rec.id), ('next_room_id', '=', room.id),
+                    ('auto_block_room', '=', True), ('next_state', '!=', 'verified')])
+                if not other_open:
+                    room.action_clear_block()
+
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('assigned_officer_id') and vals.get('next_state', 'new') == 'new':
+                vals['next_state'] = 'assigned'
         records = super().create(vals_list)
-        for rec in records:
-            if rec.auto_block_room and rec.next_room_id:
-                rec.next_room_id.action_set_blocked(reason='Maintenance: %s' % rec.name)
-            # next_sms: 'New ticket logged' trigger fires to assigned_officer_id here.
+        records._next_block_room()
+        # next_sms: 'New ticket logged' trigger fires to assigned_officer_id here.
         return records
 
     def write(self, vals):
@@ -123,11 +179,26 @@ class MaintenanceRequest(models.Model):
         # the ticket - not just when action_verify() happens to be called -
         # otherwise staff fall back to fixing the room status by hand, which
         # is exactly the gap this override closes.
-        closing_stage_now = False
+        closing_stage_now = reopening_stage_now = False
         if vals.get('stage_id'):
-            closing_stage_now = bool(self.env['maintenance.stage'].browse(vals['stage_id']).done)
+            target_done = bool(self.env['maintenance.stage'].browse(vals['stage_id']).done)
+            closing_stage_now = target_done
+            reopening_stage_now = not target_done
         becoming_verified = vals.get('next_state') == 'verified' or closing_stage_now
         newly_closed = self.filtered(lambda r: r.next_state != 'verified') if becoming_verified else self.browse()
+
+        # Dragged back out of a done stage (or explicitly reopened): the
+        # ticket is open again, so next_state must follow and the room is
+        # blocked again.
+        reopened = self.browse()
+        if not becoming_verified and (reopening_stage_now or vals.get('next_state')):
+            reopened = self.filtered(lambda r: r.next_state == 'verified')
+            if reopened and 'next_state' not in vals and reopened == self:
+                vals = dict(vals, next_state='in_progress')
+
+        if vals.get('assigned_officer_id') and 'next_state' not in vals:
+            if all(r.next_state == 'new' for r in self):
+                vals = dict(vals, next_state='assigned')
 
         if newly_closed and 'next_state' not in vals:
             # Fold the next_state sync into this same write (one DB write,
@@ -141,37 +212,70 @@ class MaintenanceRequest(models.Model):
 
         res = super().write(vals)
 
+        for rec in reopened:
+            if rec.next_state == 'verified':
+                rec.next_state = 'in_progress'  # mixed recordset fallback
+        reopened._next_block_room()
+
         for rec in newly_closed:
             if rec.next_state != 'verified':
                 rec.next_state = 'verified'  # mixed recordset fallback: see above
-            if rec.auto_block_room and rec.next_room_id and rec.next_room_id.status == 'grey_blocked':
-                rec.next_room_id.action_clear_block()
+            rec._next_release_room()
             if rec.service_request_id:
-                rec.service_request_id.action_resolve()
-            if rec.maintenance_type == 'preventive' and rec.equipment_id:
-                # Rolls the equipment's schedule forward and logs
-                # actual_cost (if the officer filled it in) to its cost
-                # log - see maintenance.equipment.action_log_maintenance_done.
-                rec.equipment_id.action_log_maintenance_done(
-                    cost=rec.actual_cost, description='Preventive ticket %s completed' % rec.name)
+                rec.service_request_id.sudo().action_resolve()
+            if rec.equipment_id:
+                # Equipment and its cost log are maintained by supervisors;
+                # an officer closing the ticket still has to be able to
+                # trigger the bookkeeping, hence sudo().
+                if rec.maintenance_type == 'preventive':
+                    # Rolls the equipment's schedule forward and logs
+                    # actual_cost (if the officer filled it in) to its cost
+                    # log - see maintenance.equipment.action_log_maintenance_done.
+                    rec.equipment_id.sudo().action_log_maintenance_done(
+                        cost=rec.actual_cost, description='Preventive ticket %s completed' % rec.name)
+                elif rec.actual_cost:
+                    self.env['next.equipment.cost.line'].sudo().create({
+                        'equipment_id': rec.equipment_id.id,
+                        'cost_type': 'repair',
+                        'amount': rec.actual_cost,
+                        'description': 'Repair ticket %s completed' % rec.name,
+                        'maintenance_request_id': rec.id,
+                    })
         return res
 
     def action_assign(self, officer=None):
-        self.write({'next_state': 'assigned', 'assigned_officer_id': officer.id if officer else self.assigned_officer_id.id})
+        for rec in self:
+            target = officer or rec.assigned_officer_id
+            if not target:
+                raise UserError(_("Choose a Maintenance Officer before assigning %s.", rec.name))
+            rec.write({'next_state': 'assigned', 'assigned_officer_id': target.id})
+        return True
 
     def action_start_progress(self):
-        self.write({'next_state': 'in_progress'})
+        self.write(self._next_state_vals('in_progress', 'progress'))
         # next_sms: status-update trigger to guest (if guest-reported) + room owner.
+        return True
 
     def action_resolve(self):
-        self.write({'next_state': 'resolved', 'stage_id': self._get_stage_id('Repaired')})
+        # Resolved = work done, waiting for a supervisor to check it. The
+        # ticket deliberately stays in an OPEN native stage: moving it to
+        # "Repaired" (a done stage) here used to close and verify it on
+        # the spot, so the Verify step - and the room release that goes
+        # with it - happened before anyone had checked the work.
+        self.write(self._next_state_vals('resolved', 'progress'))
         # next_sms: status-update trigger to guest (if guest-reported) + room owner.
+        return True
 
     def action_verify(self):
         # All the actual work (room release, linked service-request resolve,
-        # next_state sync with stage_id) lives in write() above so it applies
-        # no matter which control closed the ticket.
-        self.write({'next_state': 'verified'})
+        # equipment cost log) lives in write() above so it applies no
+        # matter which control closed the ticket.
+        self.write(self._next_state_vals('verified', 'done'))
+        return True
+
+    def action_reopen(self):
+        self.write(self._next_state_vals('in_progress', 'progress'))
+        return True
 
     def _get_stage_id(self, name):
         stage = self.env['maintenance.stage'].search([('name', '=', name)], limit=1)

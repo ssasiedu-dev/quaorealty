@@ -43,6 +43,12 @@
                                 <td class="text-end"><span t-esc="r['expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
                                 <td class="text-end"><span t-esc="r['net_income']" t-options="{'widget': 'float', 'precision': 2}"/></td>
                             </tr>
+                            <tr t-if="b.get('property_expenses')">
+                                <td><em>Property-level expenses (not tied to a room)</em></td>
+                                <td class="text-end">-</td>
+                                <td class="text-end"><span t-esc="b['property_expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-esc="-b['property_expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            </tr>
                         </tbody>
                     </table>
                 </t>
