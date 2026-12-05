@@ -60,7 +60,7 @@
         <field name="model">next.room</field>
         <field name="inherit_id" ref="next_base.view_next_room_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//group[@string='Self-Order QR Code']" position="before">
+            <xpath expr="//field[@name='qr_code']/.." position="before">
                 <group string="CAM Fee" name="cam_fee" invisible="not property_id"
                        groups="next_base.group_next_accountant,next_base.group_next_manager">
                     <group>
