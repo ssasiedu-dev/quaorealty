@@ -80,8 +80,10 @@ class NextCamReportWizard(models.TransientModel):
         return local_amount / period.exchange_rate
 
     def _local_total(self, period, expenses):
-        company = period.company_id
-        return sum(exp._amount_in_local(company) for exp in expenses)
+        return sum(exp._cam_amounts(period)[0] for exp in expenses)
+
+    def _cam_total(self, period, expenses):
+        return sum(exp._cam_amounts(period)[1] for exp in expenses)
 
     def _period_figures(self, period, prop):
         charges = period.charge_ids.filtered(
@@ -111,7 +113,7 @@ class NextCamReportWizard(models.TransientModel):
         figures = {p.id: self._period_figures(period, p) for p in props}
         expenses_by_prop = self._month_expenses(period, props)
         expenses_local = {pid: self._local_total(period, exps) for pid, exps in expenses_by_prop.items()}
-        expenses_cam = {pid: self._to_cam(period, amt) for pid, amt in expenses_local.items()}
+        expenses_cam = {pid: self._cam_total(period, exps) for pid, exps in expenses_by_prop.items()}
 
         cam_vs_exp = {}
         for p in props:
@@ -140,7 +142,7 @@ class NextCamReportWizard(models.TransientModel):
                     else:
                         legacy = dict(exp._fields['category'].selection).get(exp.category, _('Other'))
                         rows[key] = {'label': legacy, 'section': 'other', 'sort': (999, legacy), 'values': {}}
-                rows[key]['values'][pid] = rows[key]['values'].get(pid, 0.0) + exp._amount_in_local(period.company_id)
+                rows[key]['values'][pid] = rows[key]['values'].get(pid, 0.0) + exp._cam_amounts(period)[0]
         # also list every active category so the report keeps its familiar shape
         for cat in Category.search([('section', '!=', 'other')]):
             rows.setdefault(('cat', cat.id), {'label': cat.name, 'section': cat.section,
@@ -202,7 +204,7 @@ class NextCamReportWizard(models.TransientModel):
                 months = []
                 for yp in year_periods:
                     f = self._period_figures(yp, p)
-                    exp_cam = self._to_cam(yp, self._local_total(yp, self._month_expenses(yp, p)[p.id]))
+                    exp_cam = self._cam_total(yp, self._month_expenses(yp, p)[p.id])
                     months.append({
                         'label': calendar.month_name[yp.date_from.month].upper(),
                         'expected': f['expected'], 'expenses': exp_cam,

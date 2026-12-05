@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - Executive Dashboard',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'category': 'Industries/Hospitality',
     'summary': "A 360-degree, whole-business view across every NEXT module, plus an automated monthly director's report",
     'description': """

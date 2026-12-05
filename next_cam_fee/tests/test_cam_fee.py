@@ -135,3 +135,17 @@ class TestCamFee(TransactionCase):
         self.assertTrue(all(shared.expense_ids.mapped('include_in_cam')))
         shared.action_reset()
         self.assertFalse(shared.expense_ids)
+
+    def test_06_suite_currency_setting(self):
+        eur = self.env.ref('base.EUR')
+        self.env.company.next_currency_id = eur
+        self.assertEqual(self.env.company._next_currency(), eur)
+        prop = self.env['next.property'].create({'name': 'Currency Test Property'})
+        self.assertEqual(prop.currency_id, eur)
+        self.assertEqual(prop.cam_currency_id, eur)
+        expense = self.env['next.room.expense'].create({
+            'scope': 'property', 'property_id': prop.id, 'amount': 10.0, 'date': date(2026, 10, 5)})
+        self.assertEqual(expense.currency_id, eur)
+        self.assertAlmostEqual(self.env.company._next_convert(10.0, eur), 10.0)
+        self.env.company.next_currency_id = False
+        self.assertEqual(self.env.company._next_currency(), self.env.company.currency_id)

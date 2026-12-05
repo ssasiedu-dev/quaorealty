@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - Base',
-    'version': '19.0.1.7.0',
+    'version': '19.0.1.8.0',
     'category': 'Industries/Hospitality',
     'summary': 'Core data model, security groups and record rules for NEXT Property Management',
     'description': """
@@ -34,6 +34,7 @@ All other NEXT Property Management modules depend on this one.
         'report/next_folio_reports.xml',
         'views/next_folio_views.xml',
         'views/res_partner_views.xml',
+        'views/res_config_settings_views.xml',
         'views/next_base_menus.xml',
     ],
     'installable': True,

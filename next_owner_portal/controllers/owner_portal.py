@@ -133,13 +133,14 @@ class NextOwnerPortal(CustomerPortal):
         # ones. Summed, then chronological order (oldest to newest) - the
         # table above stays newest-first, which is what someone checking a
         # specific month wants, but a trend reads left-to-right in time.
+        company = request.env.company.sudo()
         period_totals = {}
         for s in statements:
             key = (int(s.period_year), int(s.period_month))
             period_totals.setdefault(key, {'label': '%s/%s' % (s.period_month, s.period_year), 'amount': 0.0})
-            period_totals[key]['amount'] += s.amount
+            period_totals[key]['amount'] += company._next_convert(s.amount, s.currency_id.sudo())
         ordered = [period_totals[key] for key in sorted(period_totals)]
-        currency_symbol = request.env.company.currency_id.symbol or ''
+        currency_symbol = company._next_currency().symbol or ''
         trend_chart = _build_trend_chart(
             [(p['label'], p['amount']) for p in ordered], currency_symbol)
         return request.render('next_owner_portal.owner_portal_net_revenue', {

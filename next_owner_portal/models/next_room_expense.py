@@ -50,7 +50,7 @@ class NextRoomExpense(models.Model):
 
     amount = fields.Monetary(required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True,
-                                  default=lambda self: self.env.company.currency_id)
+                                  default=lambda self: self.env.company._next_currency())
     description = fields.Char()
     vendor_id = fields.Many2one('res.partner', string='Paid To')
     reference = fields.Char(string='Receipt / Invoice No.')
@@ -139,6 +139,9 @@ class NextRoomNetIncome(models.Model):
 
     def compute_internal_net_income(self, period_month, period_year):
         self.ensure_one()
+        # Everything below is expressed in the NEXT currency (Settings), so
+        # properties/expenses in different currencies add up correctly.
+        company = self.property_id.company_id or self.env.company
         Folio = self.env['next.folio']
         folios = Folio.search([
             ('reservation_id.room_ids', 'in', self.id),
@@ -148,13 +151,13 @@ class NextRoomNetIncome(models.Model):
         for folio in folios:
             checkout = folio.reservation_id.actual_checkout
             if checkout and str(checkout.month) == str(period_month) and str(checkout.year) == str(period_year):
-                revenue += folio.amount_total
+                revenue += company._next_convert(folio.amount_total, folio.currency_id, checkout.date())
 
         expenses = self.env['next.room.expense'].search([
             ('room_id', '=', self.id), ('period_month', '=', str(period_month)),
             ('period_year', '=', str(period_year)),
         ])
-        total_expenses = sum(expenses.mapped('amount'))
+        total_expenses = sum(company._next_convert(e.amount, e.currency_id, e.date) for e in expenses)
         return {
             'room_revenue': revenue,
             'allocated_expenses': total_expenses,
@@ -174,11 +177,14 @@ class NextRoomNetIncome(models.Model):
                 ('room_id', '=', room.id), ('period_month', '=', str(period_month)),
                 ('period_year', '=', str(period_year)), ('state', '=', 'published'),
             ], limit=1)
-            if published and abs(published.amount - internal['net_income']) > 0.01:
+            company = room.property_id.company_id or self.env.company
+            published_amount = company._next_convert(published.amount, published.currency_id) if published else 0.0
+            if published and abs(published_amount - internal['net_income']) > 0.01:
                 room.message_post(
-                    body='Reconciliation warning: published net revenue (%.2f) differs from internally '
-                         'computed net income (%.2f) for %s/%s.' % (
-                             published.amount, internal['net_income'], period_month, period_year))
+                    body='Reconciliation warning: published net revenue (%s) differs from internally '
+                         'computed net income (%s) for %s/%s.' % (
+                             company._next_format(published_amount), company._next_format(internal['net_income']),
+                             period_month, period_year))
         return self.env.ref('next_owner_portal.action_report_next_owner_settlement').report_action(self)
 
 
@@ -203,13 +209,16 @@ class NextPropertyProfitability(models.Model):
             expenses += result['allocated_expenses']
         # Building-wide costs (common-area power, security, cleaning...) are
         # not allocated to any room but still reduce the property's result.
-        property_expenses = sum(self.env['next.room.expense'].search([
-            ('property_id', '=', self.id), ('room_id', '=', False),
-            ('period_month', '=', str(period_month)), ('period_year', '=', str(period_year)),
-        ]).mapped('amount'))
+        company = self.company_id or self.env.company
+        property_expenses = sum(company._next_convert(e.amount, e.currency_id, e.date) for e in
+                                self.env['next.room.expense'].search([
+                                    ('property_id', '=', self.id), ('room_id', '=', False),
+                                    ('period_month', '=', str(period_month)), ('period_year', '=', str(period_year)),
+                                ]))
         expenses += property_expenses
         return {
             'property': self, 'revenue': revenue, 'expenses': expenses,
             'property_expenses': property_expenses,
+            'currency': company._next_currency(),
             'net_income': revenue - expenses, 'rooms': room_rows,
         }

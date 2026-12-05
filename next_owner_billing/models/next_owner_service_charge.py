@@ -22,7 +22,7 @@ class NextOwnerServiceCharge(models.Model):
                                    domain="[('owner_ids', 'in', [owner_id])]")
     amount = fields.Monetary(string='Monthly Amount', required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True,
-                                   default=lambda self: self.env.company.currency_id)
+                                   default=lambda self: self.env.company._next_currency())
     billing_day = fields.Integer(
         default=1, required=True,
         help='Day of the month a bill is raised (1-28, to stay valid in every month).')

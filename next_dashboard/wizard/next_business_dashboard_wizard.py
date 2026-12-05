@@ -126,6 +126,14 @@ class NextBusinessDashboardWizard(models.TransientModel):
             qr_domain.append(('room_id.property_id', '=', property_id))
         qr_orders = self.env['next.qr.order'].search(qr_domain)
 
+        # Money totals in the NEXT currency (Settings) - bills, orders and
+        # folios can each be in their own property's currency.
+        company = self.env.company
+
+        def to_next(records, field, date_field=None):
+            return sum(company._next_convert(r[field], r.currency_id, r[date_field] if date_field else None)
+                       for r in records)
+
         return {
             'date_from': date_from, 'date_to': date_to,
             'period_month': period_month, 'period_year': period_year,
@@ -135,15 +143,16 @@ class NextBusinessDashboardWizard(models.TransientModel):
             'maintenance': maintenance,
             'maint_period': maint_period,
             'billing': {
-                'total_billed': sum(period_bills.mapped('amount')),
-                'total_collected': sum(period_bills.mapped('amount_paid')),
+                'total_billed': to_next(period_bills, 'amount', 'invoice_date'),
+                'total_collected': to_next(period_bills, 'amount_paid', 'invoice_date'),
                 'bill_count': len(period_bills),
                 'defaulters': current_defaulters,
-                'defaulter_balance': sum(current_defaulters.mapped('balance')),
+                'defaulter_balance': to_next(current_defaulters, 'balance'),
                 'pending_reports': pending_reports,
             },
             'housekeeping': housekeeping,
-            'fnb_revenue': sum(qr_orders.mapped('amount_total')),
+            'fnb_revenue': to_next(qr_orders, 'amount_total'),
+            'currency': company._next_currency(),
             'fnb_order_count': len(qr_orders),
         }
 
@@ -164,7 +173,7 @@ class NextBusinessDashboardWizard(models.TransientModel):
         """Shared by this wizard and next.property.dashboard.wizard - same
         layout, the only difference is what property_id narrowed snap's
         figures down to."""
-        currency_symbol = self.env.company.currency_id.symbol or ''
+        currency_symbol = self.env.company._next_currency().symbol or ''
         kpis, maint, maint_period, billing = snap['kpis'], snap['maintenance'], snap['maint_period'], snap['billing']
 
         def tile(value, label, color='#1F2937'):

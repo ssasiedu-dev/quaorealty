@@ -29,7 +29,7 @@ class NextOwnerBill(models.Model):
 
     amount = fields.Monetary(required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True,
-                                   default=lambda self: self.env.company.currency_id)
+                                   default=lambda self: self.env.company._next_currency())
     invoice_date = fields.Date(default=fields.Date.context_today, required=True)
     due_date = fields.Date(required=True)
 

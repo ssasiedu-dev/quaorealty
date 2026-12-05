@@ -7,7 +7,7 @@
                 <div class="page">
                     <h2>Service Charge Statement</h2>
                     <p>Owner: <span t-field="owner.name"/></p>
-                    <p>Balance Due: <strong><span t-esc="'%.2f' % owner.owner_billing_balance"/></strong></p>
+                    <p>Balance Due: <strong><span t-esc="owner.owner_billing_balance" t-options="{'widget': 'monetary', 'display_currency': env.company._next_currency()}"/></strong></p>
 
                     <h4>Bills</h4>
                     <table class="table table-sm mb-4">

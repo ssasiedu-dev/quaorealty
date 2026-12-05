@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 <template id="report_next_profitability">
+        <t t-set="next_currency" t-value="env.company._next_currency()"/>
     <t t-call="web.html_container">
         <t t-call="web.external_layout">
             <div class="page">
@@ -20,10 +21,10 @@
                             <tr>
                                 <td><t t-esc="breakdowns.index(b) + 1"/></td>
                                 <td><t t-esc="b['property'].name"/></td>
-                                <td class="text-end"><span t-esc="b['revenue']" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                <td class="text-end"><span t-esc="b['expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-esc="b['revenue']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
+                                <td class="text-end"><span t-esc="b['expenses']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
                                 <td class="text-end" t-attf-style="font-weight:600;color:#{'#027A48' if b['net_income'] >= 0 else '#B42318'};">
-                                    <span t-esc="b['net_income']" t-options="{'widget': 'float', 'precision': 2}"/>
+                                    <span t-esc="b['net_income']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/>
                                 </td>
                             </tr>
                         </t>
@@ -39,15 +40,15 @@
                             <tr t-if="not b['rooms']"><td colspan="4" class="text-muted">No rooms on this property.</td></tr>
                             <tr t-foreach="sorted(b['rooms'], key=lambda r: r['net_income'], reverse=True)" t-as="r">
                                 <td><t t-esc="r['room'].name"/></td>
-                                <td class="text-end"><span t-esc="r['revenue']" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                <td class="text-end"><span t-esc="r['expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                <td class="text-end"><span t-esc="r['net_income']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-esc="r['revenue']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
+                                <td class="text-end"><span t-esc="r['expenses']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
+                                <td class="text-end"><span t-esc="r['net_income']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
                             </tr>
                             <tr t-if="b.get('property_expenses')">
                                 <td><em>Property-level expenses (not tied to a room)</em></td>
                                 <td class="text-end">-</td>
-                                <td class="text-end"><span t-esc="b['property_expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                <td class="text-end"><span t-esc="-b['property_expenses']" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-esc="b['property_expenses']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
+                                <td class="text-end"><span t-esc="-b['property_expenses']" t-options="{'widget': 'monetary', 'display_currency': next_currency}"/></td>
                             </tr>
                         </tbody>
                     </table>

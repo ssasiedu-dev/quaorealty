@@ -3,7 +3,8 @@ from odoo import api, fields, models
 
 
 def _default_cam_currency(env):
-    return env.ref('base.USD', raise_if_not_found=False) or env.company.currency_id
+    """The Property Management Currency chosen in Settings (company currency if unset)."""
+    return env.company._next_currency()
 
 
 class NextProperty(models.Model):
@@ -14,7 +15,8 @@ class NextProperty(models.Model):
         help='Homeowners of this property pay a monthly Common Area Maintenance (CAM) fee.')
     cam_currency_id = fields.Many2one(
         'res.currency', string='CAM Currency', default=lambda self: _default_cam_currency(self.env),
-        help='Currency CAM fees are set, charged and received in (e.g. USD).')
+        help='Currency CAM fees are set, charged and received in (e.g. USD). Defaults to the '
+             'Property Management Currency chosen in Settings.')
     cam_allocation_order = fields.Selection([
         ('current_first', "This month's fee first, then arrears"),
         ('arrears_first', 'Oldest arrears first, then this month'),

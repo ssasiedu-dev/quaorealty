@@ -55,7 +55,7 @@ class NextOccupancyReportWizard(models.TransientModel):
             rows.append((prop, kpis))
         rows.sort(key=lambda r: r[1]['occupancy_rate'], reverse=True)
 
-        currency_symbol = self.env.company.currency_id.symbol or ''
+        currency_symbol = self.env.company._next_currency().symbol or ''
         row_html = ''.join('''<tr>
             <td style="padding:6px;border-bottom:1px solid #E5E7EB;">%s</td>
             <td style="padding:6px;border-bottom:1px solid #E5E7EB;text-align:right;">%.2f%%</td>

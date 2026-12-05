@@ -29,4 +29,4 @@ class NextEquipmentCostLine(models.Model):
     amount = fields.Float(required=True)
     description = fields.Char()
     maintenance_request_id = fields.Many2one('maintenance.request', string='Related Ticket')
-    currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
+    currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company._next_currency())

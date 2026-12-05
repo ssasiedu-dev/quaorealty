@@ -4,6 +4,8 @@ Common Area Maintenance (CAM) fees charged monthly to the homeowner of every apa
 monthly CAM management report.
 
 ## Set up (once)
+0. **Settings > NEXT Property Management > Currency** - choose the currency the suite works in (e.g. USD).
+   New properties, CAM fees, expenses and every report total use it.
 1. **Properties** - open each apartment property, tab **CAM Fees**: tick *Charge CAM Fees*, check the
    CAM currency (USD) and how receipts are applied (this month first, or oldest arrears first).
 2. **Room Types** - set *CAM Fee / Month* on each apartment type (Studio 180, One Bed 180, Two Bed 200,

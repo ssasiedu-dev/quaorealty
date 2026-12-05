@@ -31,7 +31,7 @@ class NextOwnerNetRevenue(models.Model):
 
     amount = fields.Monetary(required=True, tracking=True)
     currency_id = fields.Many2one('res.currency', required=True,
-                                   default=lambda self: self.env.company.currency_id)
+                                   default=lambda self: self.env.company._next_currency())
 
     entered_by = fields.Many2one('res.users', default=lambda self: self.env.user, readonly=True)
     date_entered = fields.Datetime(default=fields.Datetime.now, readonly=True)

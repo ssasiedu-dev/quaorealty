@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - Owner Billing (Service Charge)',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Industries/Hospitality',
     'summary': 'Recurring monthly service charge billed to property owners, with payment tracking and defaulter alerts',
     'description': """

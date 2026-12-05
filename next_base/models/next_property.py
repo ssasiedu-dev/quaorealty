@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class NextProperty(models.Model):
@@ -24,8 +25,10 @@ class NextProperty(models.Model):
     country_id = fields.Many2one('res.country', string='Country')
 
     tz = fields.Selection('_tz_get', string='Timezone', default=lambda self: self.env.user.tz or 'UTC')
-    currency_id = fields.Many2one('res.currency', required=True,
-                                   default=lambda self: self.env.company.currency_id)
+    currency_id = fields.Many2one('res.currency', required=True, tracking=True,
+                                   default=lambda self: self.env.company._next_currency(),
+                                   help='Currency room rates, reservations and folios of this property are in. '
+                                        'Defaults to the Property Management Currency (Settings).')
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
 
     owner_ids = fields.Many2many(
@@ -49,6 +52,20 @@ class NextProperty(models.Model):
         help='Percentage of the stay total a guest must pay upfront, through the '
              'website, to confirm an online booking - the balance is settled at '
              'the property. 0 means the website charges the full amount, as before.')
+
+    def _next_has_bookings(self):
+        self.ensure_one()
+        return bool(self.env['next.reservation'].sudo().search_count([('property_id', '=', self.id)], limit=1))
+
+    def write(self, vals):
+        if 'currency_id' in vals:
+            for prop in self:
+                if prop.currency_id.id != vals['currency_id'] and prop._next_has_bookings():
+                    raise UserError(_(
+                        '%s already has reservations in %s. Changing its currency would re-label every '
+                        'existing folio amount without converting it - create the new rates on a new '
+                        'property, or keep the current currency.', prop.name, prop.currency_id.name))
+        return super().write(vals)
 
     @api.model
     def _tz_get(self):

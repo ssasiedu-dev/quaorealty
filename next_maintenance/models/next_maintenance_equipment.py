@@ -357,7 +357,7 @@ class MaintenanceEquipment(models.Model):
         return self.env.ref('next_maintenance.action_report_next_maintenance_director').report_action(equipments)
 
     def _render_equipment_report_html(self, equipments, overdue, due_soon, total_cost):
-        currency_symbol = self.env.company.currency_id.symbol or ''
+        currency_symbol = self.env.company._next_currency().symbol or ''
         rows = []
         for eq in equipments.sorted(key=lambda e: e.next_maintenance_date or fields.Date.today()):
             status, color = 'OK', '#027A48'

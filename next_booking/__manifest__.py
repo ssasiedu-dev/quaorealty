@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - Booking Website & Guest Portal',
-    'version': '19.0.1.8.0',
+    'version': '19.0.1.9.0',
     'category': 'Industries/Hospitality',
     'summary': 'Website booking flow, availability engine and guest portal',
     'description': """

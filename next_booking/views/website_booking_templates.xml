@@ -123,7 +123,7 @@
                             <img t-if="r['room_type'].image_1920" t-attf-src="/web/image/next.room.type/#{r['room_type'].id}/image_1920" class="img-fluid mb-2"/>
                             <h4><t t-esc="r['room_type'].name"/></h4>
                             <p t-field="r['room_type'].description"/>
-                            <p><strong>Total: <t t-esc="r['price']"/></strong></p>
+                            <p><strong>Total: <t t-esc="r['price']" t-options="{'widget': 'monetary', 'display_currency': r['room_type'].currency_id}"/></strong></p>
                             <a t-attf-href="/book/select/#{r['room_type'].id}?property_id=#{property_id}&amp;date_from=#{date_from}&amp;date_to=#{date_to}&amp;adults=#{adults}&amp;children=#{children}&amp;rooms=#{rooms}"
                                class="btn btn-primary">Select</a>
                         </div>
@@ -139,9 +139,9 @@
         <div class="container py-5">
             <h1>Confirm Your Booking</h1>
             <p><t t-esc="room_type.name"/> &#8212; <t t-esc="date_from"/> to <t t-esc="date_to"/></p>
-            <p>Total: <strong><t t-esc="price"/></strong></p>
+            <p>Total: <strong><t t-esc="price" t-options="{'widget': 'monetary', 'display_currency': room_type.currency_id}"/></strong></p>
             <div t-if="deposit_pct" class="alert alert-info">
-                A deposit of <strong><t t-esc="deposit_amount"/></strong> (<t t-esc="deposit_pct"/>%) is required
+                A deposit of <strong><t t-esc="deposit_amount" t-options="{'widget': 'monetary', 'display_currency': room_type.currency_id}"/></strong> (<t t-esc="deposit_pct"/>%) is required
                 now to confirm this booking. The remaining balance is settled at the property.
             </div>
             <div t-if="error" class="alert alert-danger"><t t-esc="error"/></div>
@@ -228,7 +228,7 @@
                             <t t-esc="reservation.property_id.name"/> for
                             <t t-esc="reservation.date_from"/> to <t t-esc="reservation.date_to"/>.
                             <t t-if="reservation.deposit_required">
-                                This payment covers your deposit of <t t-esc="reservation.deposit_amount"/>;
+                                This payment covers your deposit of <t t-esc="reservation.deposit_amount" t-options="{'widget': 'monetary', 'display_currency': reservation.currency_id}"/>;
                                 the remaining balance is settled at the property.
                             </t>
                         </div>

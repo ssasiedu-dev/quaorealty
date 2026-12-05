@@ -18,10 +18,22 @@ class NextRoomExpense(models.Model):
         for exp in self:
             exp.include_in_cam = exp.scope == 'property'
 
-    def _amount_in_local(self, company, date=None):
-        """Amount in the company (local) currency."""
+    def _cam_amounts(self, period):
+        """(local currency amount, CAM currency amount) of this expense for a
+        CAM period. Local <-> CAM uses the period's own exchange rate (the rate
+        on the report); any other currency goes through Odoo's rates to local
+        first."""
         self.ensure_one()
-        local = company.currency_id
-        if not self.currency_id or self.currency_id == local:
-            return self.amount
-        return self.currency_id._convert(self.amount, local, company, date or self.date or fields.Date.today())
+        company = period.company_id
+        local, cam, rate = period.local_currency_id, period.cam_currency_id, period.exchange_rate or 1.0
+        cur = self.currency_id or local
+        amount = self.amount or 0.0
+        if cam == local:
+            value = amount if cur == local else cur._convert(amount, local, company, self.date or period.date_from)
+            return value, value
+        if cur == cam:
+            return amount * rate, amount
+        if cur == local:
+            return amount, amount / rate
+        value = cur._convert(amount, local, company, self.date or period.date_from)
+        return value, value / rate

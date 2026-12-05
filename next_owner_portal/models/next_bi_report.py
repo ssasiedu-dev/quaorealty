@@ -66,7 +66,9 @@ class NextBiReservationReport(models.Model):
         cancelled = records.filtered(lambda r: r.state == 'cancelled')
 
         total_room_nights = sum(booked.mapped(lambda r: r.room_count * r.nights))
-        gross_revenue = sum(booked.mapped('gross_revenue'))
+        # In the NEXT currency (Settings): properties may price in different currencies.
+        company = self.env.company
+        gross_revenue = sum(company._next_convert(r.gross_revenue, r.currency_id, r.date_from) for r in booked)
 
         Room = self.env['next.room']
         room_domain = [('property_id', '=', property_id)] if property_id else []
