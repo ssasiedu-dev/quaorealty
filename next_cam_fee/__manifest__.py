@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - CAM Fees',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.1.1',
     'category': 'Industries/Real Estate',
     'summary': 'Common Area Maintenance (CAM) fees per apartment: monthly billing, receipts '
                '(current / arrears / advance), waivers, defaulters and CAM-vs-expense reports',
