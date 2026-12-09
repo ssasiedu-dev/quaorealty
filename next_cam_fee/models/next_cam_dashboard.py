@@ -32,6 +32,12 @@ class NextCamDashboard(models.TransientModel):
     dashboard_html = fields.Html(compute='_compute_dashboard_html', sanitize=False, string='Dashboard')
 
     @api.depends('period_id', 'property_id')
+    def _compute_display_name(self):
+        # Shown in the breadcrumb/title bar instead of "next.cam.dashboard,1".
+        for dash in self:
+            dash.display_name = _('CAM Dashboard')
+
+    @api.depends('period_id', 'property_id')
     def _compute_dashboard_html(self):
         for dash in self:
             if not dash.period_id:
