@@ -116,3 +116,37 @@ class TestNextMaintenance(TransactionCase):
         self.assertTrue(ticket.is_late)
         self.assertEqual(ticket.days_open, 5)
         self.assertIn(ticket, self.env['maintenance.request'].search([('is_late', '=', True)]))
+
+    def test_09_dashboard(self):
+        today = fields.Date.context_today(self.env['maintenance.request'])
+        late = self._ticket(self.free, name='Dash late', priority='3',
+                            schedule_date=fields.Datetime.now() - timedelta(days=2))
+        self._ticket(self.dirty, name='Dash unassigned')
+        done = self._ticket(self.occupied, name='Dash done', assigned_officer_id=self.officer.id)
+        done.action_verify()
+        eq = self.env['maintenance.equipment'].create({
+            'name': 'Dash Generator', 'next_property_id': self.prop.id, 'cost': 1000,
+            'next_maintenance_date': today - timedelta(days=5)})
+        self.env['next.equipment.cost.line'].create({
+            'equipment_id': eq.id, 'cost_type': 'repair', 'amount': 800, 'date': today})
+        dash = self.env['next.maintenance.dashboard'].with_user(self.supervisor).create({'property_id': self.prop.id})
+        data = dash._dashboard_data()
+        k = data['kpis']
+        self.assertEqual(k['open'], 2)
+        self.assertEqual(k['unassigned'], 2)
+        self.assertEqual(k['late'], 1)
+        self.assertEqual(k['closed'], 1)
+        self.assertEqual(k['rooms_blocked'], 2)
+        self.assertEqual(k['eq_overdue'], 1)
+        self.assertAlmostEqual(k['cost'], 800)
+        self.assertEqual(data['properties'][0]['open'], 2)
+        self.assertTrue(any('urgent' in a['text'] for a in data['alerts']))
+        self.assertEqual(data['replacement_html'].count('Dash Generator'), 1, '80% of cost: replacement candidate')
+        self.assertEqual(dash.display_name, 'Maintenance Dashboard')
+        self.assertIn('Property by property', dash.dashboard_html)
+        for name in ('action_open_tickets', 'action_open_late', 'action_open_unassigned',
+                     'action_open_to_verify', 'action_open_equipment_due'):
+            action = getattr(dash, name)()
+            self.assertEqual(action['type'], 'ir.actions.act_window')
+        late_ids = self.env['maintenance.request'].search(dash.action_open_late()['domain']).ids
+        self.assertEqual(late_ids, late.ids)

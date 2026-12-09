@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_maintenance_dashboard_form" model="ir.ui.view">
+        <field name="name">next.maintenance.dashboard.form</field>
+        <field name="model">next.maintenance.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="Maintenance Dashboard" create="false" delete="false">
+                <div class="d-flex flex-wrap align-items-end gap-3 px-3 pt-3 pb-1">
+                    <div class="d-flex flex-column" style="min-width:180px;">
+                        <label for="period" class="fw-bold mb-1"/>
+                        <field name="period"/>
+                    </div>
+                    <div class="d-flex flex-column" style="min-width:240px;">
+                        <label for="property_id" class="fw-bold mb-1"/>
+                        <field name="property_id" options="{'no_create': True, 'no_open': True}" placeholder="All properties"/>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 ms-auto">
+                        <button name="action_open_tickets" type="object" string="Open Tickets" class="btn-primary" icon="fa-wrench"/>
+                        <button name="action_open_late" type="object" string="Late" class="btn-secondary" icon="fa-clock-o"/>
+                        <button name="action_open_unassigned" type="object" string="Unassigned" class="btn-secondary" icon="fa-user-plus"/>
+                        <button name="action_open_to_verify" type="object" string="To Verify" class="btn-secondary" icon="fa-check-square-o"/>
+                        <button name="action_open_equipment_due" type="object" string="Equipment Due" class="btn-secondary" icon="fa-cogs"/>
+                        <button name="action_print_director_report" type="object" string="Director's Report" class="btn-secondary" icon="fa-file-pdf-o"/>
+                        <button name="action_refresh" type="object" string="Refresh" class="btn-secondary" icon="fa-refresh"/>
+                    </div>
+                </div>
+                <div class="px-3 pb-3">
+                    <field name="dashboard_html" nolabel="1" readonly="1"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_next_maintenance_dashboard" model="ir.actions.act_window">
+        <field name="name">Maintenance Dashboard</field>
+        <field name="res_model">next.maintenance.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_next_maintenance_dashboard_form"/>
+    </record>
+</odoo>
