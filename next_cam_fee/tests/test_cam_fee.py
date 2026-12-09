@@ -6,7 +6,8 @@ from odoo.tests import TransactionCase, tagged
 
 @tagged('post_install', '-at_install')
 class TestCamFee(TransactionCase):
-    """Replays a few Legacy Square lines of the October 2026 deck."""
+    """Replays a few Legacy Square lines of the October 2026 deck (dated 2031 so the
+    tests never clash with real or sample CAM periods)."""
 
     @classmethod
     def setUpClass(cls):
@@ -30,15 +31,15 @@ class TestCamFee(TransactionCase):
         cls.ls9 = Room.create({'name': 'LS9', 'property_id': cls.prop.id, 'room_type_id': cls.studio.id,
                                'cam_billable': False})
         Charge = cls.env['next.cam.charge']
-        Charge.create({'charge_type': 'opening', 'date': date(2026, 9, 30), 'room_id': cls.ls1.id, 'amount': 11132.5})
-        Charge.create({'charge_type': 'opening', 'date': date(2026, 9, 30), 'room_id': cls.ls4.id, 'amount': 400})
+        Charge.create({'charge_type': 'opening', 'date': date(2031, 9, 30), 'room_id': cls.ls1.id, 'amount': 11132.5})
+        Charge.create({'charge_type': 'opening', 'date': date(2031, 9, 30), 'room_id': cls.ls4.id, 'amount': 400})
         cls.period = cls.env['next.cam.period'].create({
-            'date_from': date(2026, 10, 14), 'exchange_rate': 12.0, 'property_ids': [(6, 0, cls.prop.ids)],
+            'date_from': date(2031, 10, 14), 'exchange_rate': 12.0, 'property_ids': [(6, 0, cls.prop.ids)],
             'cam_currency_id': cls.usd.id,
         })
 
     def _pay(self, room, amount, day):
-        pay = self.env['next.cam.payment'].create({'room_id': room.id, 'amount': amount, 'date': date(2026, 10, day)})
+        pay = self.env['next.cam.payment'].create({'room_id': room.id, 'amount': amount, 'date': date(2031, 10, day)})
         pay.action_post()
         return pay
 
@@ -46,8 +47,8 @@ class TestCamFee(TransactionCase):
         return self.period.charge_ids.filtered(lambda c: c.room_id == room)
 
     def test_01_period_and_charges(self):
-        self.assertEqual(self.period.date_from, date(2026, 10, 1))
-        self.assertEqual(self.period.name, 'October 2026')
+        self.assertEqual(self.period.date_from, date(2031, 10, 1))
+        self.assertEqual(self.period.name, 'October 2031')
         self.period.action_generate_charges()
         self.assertEqual(self.period.state, 'open')
         self.assertEqual(self.period.charge_ids.mapped('room_id'), self.ls1 | self.ls4)  # LS9 not billable
@@ -83,7 +84,7 @@ class TestCamFee(TransactionCase):
     def test_03_waiver_and_cancel(self):
         self.period.action_generate_charges()
         waiver = self.env['next.cam.waiver'].create({
-            'room_id': self.ls1.id, 'amount': 382.5, 'date': date(2026, 10, 25), 'reason': 'Agreed discount'})
+            'room_id': self.ls1.id, 'amount': 382.5, 'date': date(2031, 10, 25), 'reason': 'Agreed discount'})
         self.assertAlmostEqual(self._line(self.ls1).closing_balance, 11382.5)  # not approved yet
         waiver.action_approve()
         self.assertAlmostEqual(self._line(self.ls1).amount_waived, 382.5)
@@ -98,7 +99,8 @@ class TestCamFee(TransactionCase):
         self._pay(self.ls4, 300, 15)
         self.env['next.room.expense'].create({
             'scope': 'property', 'property_id': self.prop.id, 'amount': 1200.0,
-            'date': date(2026, 10, 5), 'period_month': '10', 'period_year': '2026',
+            'date': date(2031, 10, 5), 'period_month': '10', 'period_year': '2031',
+            'currency_id': self.env.company.currency_id.id,
             'category_id': self.env.ref('next_owner_portal.expense_category_electricity').id,
         })
         wiz = self.env['next.cam.report.wizard'].create({'period_id': self.period.id,
@@ -118,14 +120,14 @@ class TestCamFee(TransactionCase):
         html, _fmt = self.env['ir.actions.report']._render_qweb_html(
             'next_cam_fee.report_cam_monthly', wiz.ids)
         html = html.decode() if isinstance(html, bytes) else html
-        self.assertIn('CAM FEE RECEIPTS ANALYSIS OCTOBER 2026', html)
+        self.assertIn('CAM FEE RECEIPTS ANALYSIS OCTOBER 2031', html)
         self.assertIn('LS4', html)
 
     def test_05_shared_expense(self):
         other = self.env['next.property'].create({'name': 'One Elm Test', 'cam_enabled': True})
         shared = self.env['next.cam.shared.expense'].create({
-            'name': 'General staff salary', 'date': date(2026, 10, 31), 'period_month': '10',
-            'period_year': '2026', 'amount_total': 100.0,
+            'name': 'General staff salary', 'date': date(2031, 10, 31), 'period_month': '10',
+            'period_year': '2031', 'amount_total': 100.0,
             'category_id': self.env.ref('next_owner_portal.expense_category_general_salary').id,
             'property_ids': [(6, 0, (self.prop | other).ids)],
         })
@@ -144,7 +146,7 @@ class TestCamFee(TransactionCase):
         self.assertEqual(prop.currency_id, eur)
         self.assertEqual(prop.cam_currency_id, eur)
         expense = self.env['next.room.expense'].create({
-            'scope': 'property', 'property_id': prop.id, 'amount': 10.0, 'date': date(2026, 10, 5)})
+            'scope': 'property', 'property_id': prop.id, 'amount': 10.0, 'date': date(2031, 10, 5)})
         self.assertEqual(expense.currency_id, eur)
         self.assertAlmostEqual(self.env.company._next_convert(10.0, eur), 10.0)
         self.env.company.next_currency_id = False
