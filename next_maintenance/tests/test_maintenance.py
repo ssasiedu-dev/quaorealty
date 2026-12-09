@@ -140,7 +140,7 @@ class TestNextMaintenance(TransactionCase):
         self.assertEqual(k['eq_overdue'], 1)
         self.assertAlmostEqual(k['cost'], 800)
         self.assertEqual(data['properties'][0]['open'], 2)
-        self.assertTrue(any('urgent' in a['text'] for a in data['alerts']))
+        self.assertTrue(any('high-priority' in a['text'] for a in data['alerts']))
         self.assertEqual(data['replacement_html'].count('Dash Generator'), 1, '80% of cost: replacement candidate')
         self.assertEqual(dash.display_name, 'Maintenance Dashboard')
         self.assertIn('Property by property', dash.dashboard_html)

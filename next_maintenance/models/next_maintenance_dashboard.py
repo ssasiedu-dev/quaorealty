@@ -11,7 +11,6 @@ REQ_ACTION = 'next_maintenance.action_next_maintenance_request'
 EQ_ACTION = 'next_maintenance.action_next_equipment_dashboard'
 AGE_LIMITS = [2, 7, 14, 30]
 STEPS = ('new', 'assigned', 'in_progress', 'resolved')
-PRIORITY_LABELS = {'0': 'Normal', '1': 'Low', '2': 'High', '3': 'Urgent'}
 
 
 def _url(xmlid, res_id=None):
@@ -267,12 +266,13 @@ class NextMaintenanceDashboard(models.TransientModel):
 
     def _oldest(self, open_req):
         state_labels = dict(self.env['maintenance.request']._fields['next_state'].selection)
+        priority_labels = dict(self.env['maintenance.request']._fields['priority'].selection)
         rows = []
         for r in open_req.sorted(lambda r: (r.request_date or date.max, r.id))[:10]:
             rows.append({
                 'name': r.name, 'url': _url(REQ_ACTION, r.id), 'property': r.next_property_id.name or '',
                 'room': r.next_room_id.name or _('Property-wide'),
-                'priority': PRIORITY_LABELS.get(r.priority, r.priority or ''),
+                'priority': priority_labels.get(r.priority, ''),
                 'officer': r.assigned_officer_id.name or _('Unassigned'),
                 'step': state_labels.get(r.next_state, r.next_state), 'days_open': r.days_open, 'late': r.is_late,
                 'external': r.external_contractor_name or (_('Requested') if r.requires_external_team else ''),
@@ -300,7 +300,7 @@ class NextMaintenanceDashboard(models.TransientModel):
         urgent = open_req.filtered(lambda r: r.priority == '3')
         if urgent:
             alerts.append({'level': 'bad', 'url': _url(REQ_ACTION, urgent[0].id) if len(urgent) == 1 else _url(REQ_ACTION),
-                           'text': _('%s urgent ticket(s) still open.', len(urgent))})
+                           'text': _('%s high-priority ticket(s) still open.', len(urgent))})
         late = open_req.filtered('is_late')
         if late:
             worst = late.sorted('days_open', reverse=True)[0]
