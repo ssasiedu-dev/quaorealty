@@ -3,6 +3,8 @@
     <menuitem id="menu_next_cam_root" name="CAM Fees" parent="next_base.menu_next_root" sequence="45"
               groups="next_base.group_next_accountant,next_base.group_next_manager"/>
 
+    <menuitem id="menu_next_cam_dashboard" name="Dashboard" parent="menu_next_cam_root"
+              action="action_next_cam_dashboard" sequence="1"/>
     <menuitem id="menu_next_cam_period" name="CAM Periods" parent="menu_next_cam_root"
               action="action_next_cam_period" sequence="10"/>
     <menuitem id="menu_next_cam_payment" name="Receipts" parent="menu_next_cam_root"

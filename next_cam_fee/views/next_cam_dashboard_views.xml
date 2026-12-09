@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_next_cam_dashboard_form" model="ir.ui.view">
+        <field name="name">next.cam.dashboard.form</field>
+        <field name="model">next.cam.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="CAM Dashboard" create="false" delete="false">
+                <div class="d-flex flex-wrap align-items-end gap-3 px-3 pt-3 pb-1">
+                    <div style="min-width:220px;">
+                        <label for="period_id" class="fw-bold"/>
+                        <field name="period_id" options="{'no_create': True, 'no_open': True}" placeholder="Choose a month"/>
+                    </div>
+                    <div style="min-width:240px;">
+                        <label for="property_id" class="fw-bold"/>
+                        <field name="property_id" options="{'no_create': True, 'no_open': True}" placeholder="All properties"/>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 ms-auto">
+                        <button name="action_open_report" type="object" string="Monthly Report" class="btn-primary"
+                                icon="fa-file-pdf-o" invisible="not period_id"/>
+                        <button name="action_open_defaulters" type="object" string="Defaulters" class="btn-secondary"
+                                icon="fa-exclamation-circle" invisible="not period_id"/>
+                        <button name="action_open_receipts" type="object" string="Receipts" class="btn-secondary"
+                                icon="fa-money" invisible="not period_id"/>
+                        <button name="action_open_expenses" type="object" string="Expenses" class="btn-secondary"
+                                icon="fa-shopping-cart" invisible="not period_id"/>
+                        <button name="action_refresh" type="object" string="Refresh" class="btn-secondary" icon="fa-refresh"/>
+                    </div>
+                </div>
+                <div class="px-3 pb-3">
+                    <field name="dashboard_html" nolabel="1" readonly="1"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_next_cam_dashboard" model="ir.actions.act_window">
+        <field name="name">CAM Dashboard</field>
+        <field name="res_model">next.cam.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_next_cam_dashboard_form"/>
+    </record>
+</odoo>
