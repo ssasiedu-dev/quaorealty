@@ -6,11 +6,16 @@
         <field name="model">maintenance.equipment</field>
         <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="before">
+                <!-- On the main form (was hidden on the last tab): equipment saved
+                     without a property vanished from the NEXT Equipment list. -->
+                <field name="next_property_id" required="context.get('next_equipment')"
+                       options="{'no_create': True}"/>
+            </xpath>
             <notebook position="inside">
                 <page string="Preventive Maintenance (NEXT)" name="next_preventive">
                     <group>
                         <group string="Location">
-                            <field name="next_property_id"/>
                             <field name="next_room_id"/>
                             <field name="maintenance_supervisor_id"/>
                         </group>
@@ -121,7 +126,7 @@
         <field name="res_model">maintenance.equipment</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('next_property_id', '!=', False)]</field>
-        <field name="context">{'search_default_next_group_property': 1}</field>
+        <field name="context">{'search_default_next_group_property': 1, 'next_equipment': True}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Record your first piece of equipment</p>
             <p>Track property equipment (generators, HVAC, kitchen gear...), schedule preventive

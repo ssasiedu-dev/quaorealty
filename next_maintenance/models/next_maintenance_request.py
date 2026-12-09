@@ -55,7 +55,20 @@ class MaintenanceRequest(models.Model):
 
     auto_block_room = fields.Boolean(
         default=True, help='While this request is open, automatically set the room to '
-                            'grey_blocked, excluding it from booking availability.')
+                            'grey_blocked, excluding it from booking availability. An occupied '
+                            'room is never blocked: the guest stays, and the room status is left alone.')
+    # Whether THIS ticket blocked its room, and the status the room had
+    # before, so closing the ticket puts the room back exactly as it was
+    # (Ready, or Dirty) instead of always forcing it to Ready.
+    next_room_blocked = fields.Boolean(string='Blocked the Room', readonly=True, copy=False)
+    next_room_prev_status = fields.Char(readonly=True, copy=False)
+
+    days_open = fields.Integer(
+        compute='_compute_days_open', string='Days Open',
+        help='Days since the request date; for a closed ticket, days it took to close.')
+    is_late = fields.Boolean(
+        compute='_compute_days_open', search='_search_is_late', string='Late',
+        help='Still open after its scheduled date.')
 
     service_request_id = fields.Many2one('next.service.request', string='Originating Guest Request',
                                           help='Set when this ticket was escalated from a guest '
@@ -88,6 +101,31 @@ class MaintenanceRequest(models.Model):
                                              'and any quote/scheduling details.')
     external_requested_by_id = fields.Many2one('res.users', string='Requested By', readonly=True, copy=False)
     external_requested_date = fields.Datetime(string='Requested On', readonly=True, copy=False)
+
+    @api.depends('request_date', 'close_date', 'next_state', 'schedule_date')
+    def _compute_days_open(self):
+        today = fields.Date.context_today(self)
+        now = fields.Datetime.now()
+        for rec in self:
+            start = rec.request_date or (rec.create_date and rec.create_date.date()) or today
+            end = rec.close_date if rec.next_state == 'verified' and rec.close_date else today
+            rec.days_open = max(0, (end - start).days)
+            rec.is_late = bool(rec.next_state != 'verified' and not rec.archive and rec.schedule_date
+                               and rec.schedule_date < now)
+
+    def _search_is_late(self, operator, value):
+        late = ['&', '&', ('next_state', '!=', 'verified'), ('archive', '=', False),
+                ('schedule_date', '<', fields.Datetime.now())]
+        positive = (operator in ('=', '==') and value) or (operator in ('!=', '<>') and not value)
+        return late if positive else ['!'] + late
+
+    @api.onchange('equipment_id')
+    def _onchange_equipment_location(self):
+        # A ticket raised against equipment takes its location from it.
+        if self.equipment_id.next_room_id and not self.next_room_id:
+            self.next_room_id = self.equipment_id.next_room_id
+        if self.equipment_id.next_property_id and not self.next_property_id:
+            self.next_property_id = self.equipment_id.next_property_id
 
     @api.depends('service_request_id.partner_phone')
     def _compute_guest_phone(self):
@@ -145,20 +183,60 @@ class MaintenanceRequest(models.Model):
     # maintenance user edits directly - they only have read access to
     # next.room, which is why creating/closing a room ticket used to fail
     # with an access error for maintenance staff. Done as superuser here.
+    FREE_ROOM_STATUSES = ('green_ready', 'red_pending_checkout')
+
+    def _next_other_blockers(self, room):
+        return self.sudo().search([
+            ('id', 'not in', self.ids), ('next_room_id', '=', room.id), ('next_room_blocked', '=', True),
+            ('next_state', '!=', 'verified'), ('archive', '=', False)])
+
     def _next_block_room(self):
         for rec in self:
-            if rec.auto_block_room and rec.next_room_id:
-                rec.next_room_id.sudo().action_set_blocked(reason='Maintenance: %s' % rec.name)
+            room = rec.next_room_id.sudo()
+            if not rec.auto_block_room or not room or rec.next_room_blocked:
+                continue
+            if room.status in self.FREE_ROOM_STATUSES:
+                rec.sudo().write({'next_room_blocked': True, 'next_room_prev_status': room.status})
+                room.action_set_blocked(reason='Maintenance: %s' % rec.name)
+            elif room.status == 'grey_blocked' and (room.blocked_reason or '').startswith('Maintenance'):
+                # Already held by another maintenance ticket: share the hold,
+                # keep the status the room had before the first ticket.
+                other = rec._next_other_blockers(room)[:1]
+                rec.sudo().write({'next_room_blocked': True,
+                                  'next_room_prev_status': other.next_room_prev_status or 'green_ready'})
+            else:
+                # Occupied / expecting a check-in (or held for something else,
+                # e.g. an owner viewing): blocking would overwrite that status
+                # and closing the ticket would then mark an occupied room Ready.
+                label = dict(room._fields['status'].selection).get(room.status, room.status)
+                rec.message_post(body=_('Room %(room)s was not blocked: it is %(status)s. '
+                                        'It stays bookable as it is.', room=room.name, status=label))
 
     def _next_release_room(self):
         for rec in self:
             room = rec.next_room_id.sudo()
-            if rec.auto_block_room and room and room.status == 'grey_blocked':
-                other_open = self.sudo().search_count([
-                    ('id', '!=', rec.id), ('next_room_id', '=', room.id),
-                    ('auto_block_room', '=', True), ('next_state', '!=', 'verified')])
-                if not other_open:
-                    room.action_clear_block()
+            if not rec.next_room_blocked:
+                continue
+            rec.sudo().write({'next_room_blocked': False})
+            if room and room.status == 'grey_blocked' and not rec._next_other_blockers(room):
+                room.write({'status': rec.next_room_prev_status if rec.next_room_prev_status in self.FREE_ROOM_STATUSES
+                            else 'green_ready', 'blocked_reason': False})
+
+    def archive_equipment_request(self):
+        # Native "Cancel": a cancelled ticket must give its room back.
+        res = super().archive_equipment_request()
+        self._next_release_room()
+        return res
+
+    def reset_equipment_request(self):
+        res = super().reset_equipment_request()
+        self.filtered(lambda r: r.next_state == 'verified').write({'next_state': 'new'})
+        self._next_block_room()
+        return res
+
+    def unlink(self):
+        self._next_release_room()
+        return super().unlink()
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -167,8 +245,28 @@ class MaintenanceRequest(models.Model):
                 vals['next_state'] = 'assigned'
         records = super().create(vals_list)
         records._next_block_room()
+        records.filtered(lambda r: not r.assigned_officer_id)._next_alert_supervisors()
         # next_sms: 'New ticket logged' trigger fires to assigned_officer_id here.
         return records
+
+    def _next_alert_supervisors(self):
+        """Guest, owner and front-desk tickets arrive with no officer: give
+        every maintenance supervisor a to-do so somebody assigns them, instead
+        of the ticket sitting in New with nobody told."""
+        group = self.env.ref('next_base.group_next_maintenance_supervisor', raise_if_not_found=False)
+        if not group:
+            return
+        # Users given the Supervisor level directly; failing that, anyone who
+        # has it through another level (e.g. Hotel Manager).
+        supervisors = group.sudo().user_ids.filtered(lambda u: u.active and not u.share) or \
+            self.env['res.users'].sudo().search([('all_group_ids', 'in', group.id), ('share', '=', False)])
+        for rec in self:
+            for user in supervisors[:5]:
+                rec.sudo().activity_schedule(
+                    'mail.mail_activity_data_todo', user_id=user.id,
+                    summary=_('Assign maintenance ticket: %s', rec.name),
+                    note=_('Raised by %s%s', dict(rec._fields['raised_by_type'].selection).get(rec.raised_by_type),
+                           (' - %s' % rec.next_room_id.display_name) if rec.next_room_id else ''))
 
     def write(self, vals):
         # Two independent controls can close a ticket: our own next_state

@@ -201,6 +201,12 @@ class MaintenanceEquipment(models.Model):
             vals = {'preventive_request_id': False, 'preventive_overdue': False}
             if eq.preventive_interval_days and eq.next_maintenance_date:
                 vals['next_maintenance_date'] = eq.next_maintenance_date + timedelta(days=eq.preventive_interval_days)
+            elif eq.next_maintenance_date:
+                # One-off item (no interval): the job is done, so there is no
+                # next due date until someone sets one. Leaving the old date
+                # made the daily cron open a fresh preventive ticket for that
+                # same past date every single day.
+                vals['next_maintenance_date'] = False
             eq.write(vals)
             eq._notify_preventive_completed(cost)
 
@@ -286,6 +292,7 @@ class MaintenanceEquipment(models.Model):
             'due_soon': due_soon,
             'total_cost': sum(equipments.mapped('total_maintenance_cost')),
             'open_tickets': open_tickets.sorted(key=lambda t: t.create_date),
+            'late_tickets': open_tickets.filtered('is_late'),
             'backlog_by_state': backlog_by_state,
             'external_pending': external_pending,
             'cost_by_type': cost_by_type,
@@ -337,9 +344,11 @@ class MaintenanceEquipment(models.Model):
         # for everything overdue or due soon right now, if nothing changes) -
         # a director needs both "what did inaction already cost us" and
         # "what's it about to cost us".
+        # By the line's own date: comparing create_date (a datetime) with
+        # date_to dropped every penalty posted on the period's last day.
         penalty_lines = self.env['next.equipment.cost.line'].search([
             ('equipment_id', 'in', equipments.ids), ('cost_type', '=', 'overdue_penalty'),
-            ('create_date', '>=', date_from), ('create_date', '<=', date_to)])
+            ('date', '>=', date_from), ('date', '<=', date_to)])
 
         return {
             'opened': opened, 'completed': completed, 'resolved': resolved, 'pending': pending,

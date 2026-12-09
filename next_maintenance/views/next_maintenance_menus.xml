@@ -10,6 +10,9 @@
          than displacing it. -->
     <menuitem id="menu_next_maintenance_root" name="Maintenance" parent="next_base.menu_next_root" sequence="40"
               groups="next_base.group_next_maintenance_officer,next_base.group_next_manager"/>
+    <menuitem id="menu_next_maintenance_dashboard" name="Dashboard" parent="menu_next_maintenance_root" sequence="1"
+              action="action_next_maintenance_dashboard"
+              groups="next_base.group_next_maintenance_supervisor,next_base.group_next_manager"/>
     <menuitem id="menu_next_maintenance_requests" name="Maintenance Requests" parent="menu_next_maintenance_root" sequence="10"
               action="action_next_maintenance_request"
               groups="next_base.group_next_maintenance_officer,next_base.group_next_manager"/>
