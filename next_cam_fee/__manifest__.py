@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - CAM Fees',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'category': 'Industries/Real Estate',
     'summary': 'Common Area Maintenance (CAM) fees per apartment: monthly billing, receipts '
                '(current / arrears / advance), waivers, defaulters and CAM-vs-expense reports',
@@ -21,6 +21,9 @@ and the monthly management report built on them.
 * Running statement per apartment: owing at the start of the month,
   charged, paid, waived, owing at month end, plus a comment column.
 * Shared expenses (e.g. general staff salaries) split across properties.
+* Director dashboard: portfolio KPIs, every property side by side, 12-month
+  trend, arrears ageing, expense breakdown, largest debtors, latest receipts
+  and a list of what needs attention.
 * Monthly CAM report (PDF): receipts analysis, CAM fee vs expenses,
   Administration & Operations expense breakdown, defaulters per property,
   waivers, and the year-to-date CAM analysis per property.
@@ -34,6 +37,7 @@ and the monthly management report built on them.
         'data/next_cam_sequence_data.xml',
         'report/next_cam_report.xml',
         'report/next_cam_report_templates.xml',
+        'views/next_cam_dashboard_views.xml',
         'views/next_cam_period_views.xml',
         'views/next_cam_charge_views.xml',
         'views/next_cam_payment_views.xml',

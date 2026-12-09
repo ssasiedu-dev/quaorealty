@@ -5,3 +5,5 @@ from . import next_cam_payment
 from . import next_cam_waiver
 from . import next_cam_shared_expense
 from . import next_room_expense
+from . import cam_dashboard_render
+from . import next_cam_dashboard

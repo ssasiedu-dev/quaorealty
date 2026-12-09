@@ -151,3 +151,20 @@ class TestCamFee(TransactionCase):
         self.assertAlmostEqual(self.env.company._next_convert(10.0, eur), 10.0)
         self.env.company.next_currency_id = False
         self.assertEqual(self.env.company._next_currency(), self.env.company.currency_id)
+
+    def test_07_dashboard(self):
+        self.period.action_generate_charges()
+        self._pay(self.ls4, 300, 15)
+        dash = self.env['next.cam.dashboard'].create({'period_id': self.period.id, 'property_id': self.prop.id})
+        html = str(dash.dashboard_html)
+        self.assertIn('Property performance', html)
+        self.assertIn('Legacy Square Test', html)
+        self.assertIn('LS1', html)  # largest balance owing
+        data = dash._dashboard_data()
+        self.assertAlmostEqual(data['kpis']['expected'], 430)
+        self.assertAlmostEqual(data['kpis']['received_month'], 180)
+        self.assertAlmostEqual(data['kpis']['owing_end'], 11382.5 + 280)
+        self.assertEqual(data['kpis']['units_owing'], 2)
+        for action in (dash.action_open_defaulters(), dash.action_open_receipts(), dash.action_open_expenses(),
+                       dash.action_open_report(), dash.action_refresh()):
+            self.assertEqual(action['type'], 'ir.actions.act_window')
