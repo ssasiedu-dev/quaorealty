@@ -15,7 +15,10 @@
                     <field name="guest_phone" invisible="not guest_phone" widget="phone"/>
                     <field name="assigned_officer_id"/>
                     <field name="auto_block_room"/>
+                    <field name="next_room_blocked" invisible="not next_room_id"/>
                     <field name="actual_cost"/>
+                    <field name="days_open"/>
+                    <field name="is_late" invisible="not is_late"/>
                     <field name="service_request_id" readonly="1"/>
                 </group>
                 <group string="External Team" name="next_external_team">
@@ -59,7 +62,11 @@
                 <field name="next_property_id" optional="show"/>
                 <field name="next_room_id"/>
                 <field name="guest_phone" optional="hide"/>
-                <field name="next_state"/>
+                <field name="next_state" widget="badge" decoration-success="next_state == 'verified'"
+                       decoration-warning="next_state == 'resolved'" decoration-info="next_state in ('assigned', 'in_progress')"/>
+                <field name="assigned_officer_id" optional="show"/>
+                <field name="days_open" optional="show"/>
+                <field name="is_late" optional="show" widget="boolean_toggle" readonly="1"/>
                 <field name="requires_external_team" optional="show"/>
             </xpath>
         </field>
@@ -87,6 +94,11 @@
                 <filter string="Awaiting Verification" name="next_awaiting_verification"
                         domain="[('next_state', '=', 'resolved')]"/>
                 <filter string="Open (NEXT)" name="next_open" domain="[('next_state', '!=', 'verified')]"/>
+                <filter string="Late" name="next_late" domain="[('is_late', '=', True)]"/>
+                <filter string="Unassigned" name="next_unassigned"
+                        domain="[('assigned_officer_id', '=', False), ('next_state', '!=', 'verified')]"/>
+                <filter string="Needs External Team" name="next_external" domain="[('requires_external_team', '=', True)]"/>
+                <filter string="Officer" name="next_group_officer" domain="[]" context="{'group_by': 'assigned_officer_id'}"/>
                 <filter string="Property" name="next_group_property" domain="[]"
                         context="{'group_by': 'next_property_id'}"/>
             </xpath>

@@ -1,6 +1,6 @@
 {
     'name': 'NEXT Property Management - Maintenance',
-    'version': '19.0.2.7.0',
+    'version': '19.0.2.8.0',
     'category': 'Industries/Hospitality',
     'summary': 'Repair/fault request management extending Odoo Maintenance',
     'description': """
@@ -21,6 +21,7 @@ NEXT Property Management - Maintenance
     'depends': ['next_base', 'next_booking', 'maintenance', 'portal'],
     'data': [
         'security/ir.model.access.csv',
+        'security/next_maintenance_security.xml',
         'data/next_maintenance_cron.xml',
         'views/next_maintenance_request_views.xml',
         'views/next_maintenance_equipment_views.xml',

@@ -44,7 +44,10 @@ class MaintenanceRequest(models.Model):
     def action_request_external_team(self):
         res = super().action_request_external_team()
         Template = self.env['next.sms.template']
-        supervisors = self.env.ref('next_base.group_next_maintenance_supervisor').users
+        # Odoo 19: res.groups has no 'users' field any more (it raised AttributeError here).
+        supervisors = self.env['res.users'].sudo().search([
+            ('all_group_ids', 'in', self.env.ref('next_base.group_next_maintenance_supervisor').id),
+            ('share', '=', False)])
         for rec in self:
             for user in supervisors:
                 Template.send_trigger('maintenance_external_team_requested', user.partner_id,

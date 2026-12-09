@@ -45,11 +45,21 @@
         </div>
 
         <table class="table table-hover">
-            <thead><tr><th>Ticket</th><th>Room</th><th>Status</th><th/></tr></thead>
+            <thead><tr><th>Ticket</th><th>Where</th><th>Priority</th><th>Scheduled</th><th>Status</th><th/></tr></thead>
             <tbody>
                 <tr t-foreach="requests" t-as="req">
-                    <td><t t-esc="req.name"/></td>
-                    <td><t t-esc="req.next_room_id.name or '-'"/></td>
+                    <td>
+                        <strong><t t-esc="req.name"/></strong>
+                        <span t-if="req.is_late" class="badge text-bg-danger ms-1">Late</span>
+                        <div t-if="req.equipment_id" class="small text-muted">Equipment: <t t-esc="req.equipment_id.name"/></div>
+                        <div t-if="req.description" class="small text-muted" t-out="req.description"/>
+                    </td>
+                    <td>
+                        <t t-esc="req.next_property_id.name or ''"/>
+                        <div class="small text-muted"><t t-esc="req.next_room_id.name or 'Property-wide'"/></div>
+                    </td>
+                    <td><t t-esc="dict(req._fields['priority'].selection).get(req.priority) or '-'"/></td>
+                    <td><t t-esc="req.schedule_date and req.schedule_date.strftime('%d %b %Y') or '-'"/></td>
                     <td>
                         <span t-attf-class="badge text-bg-#{'secondary' if req.next_state in ('new', 'assigned') else ('warning' if req.next_state == 'in_progress' else 'success')}">
                             <t t-esc="dict(req._fields['next_state'].selection).get(req.next_state)"/>
@@ -60,9 +70,13 @@
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <button type="submit" class="btn btn-sm btn-primary">Start</button>
                         </form>
-                        <form t-if="req.next_state == 'in_progress'" t-attf-action="/my/worker/maintenance/#{req.id}/resolve" method="post">
+                        <form t-if="req.next_state == 'in_progress'" t-attf-action="/my/worker/maintenance/#{req.id}/resolve" method="post"
+                              class="d-flex flex-column gap-1" style="min-width:220px;">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                            <button type="submit" class="btn btn-sm btn-success">Resolve</button>
+                            <textarea name="note" rows="2" class="form-control form-control-sm" placeholder="What was done (optional)"/>
+                            <input type="number" step="0.01" min="0" name="actual_cost" class="form-control form-control-sm"
+                                   placeholder="Cost of parts/labour (optional)"/>
+                            <button type="submit" class="btn btn-sm btn-success">Mark resolved</button>
                         </form>
                     </td>
                 </tr>

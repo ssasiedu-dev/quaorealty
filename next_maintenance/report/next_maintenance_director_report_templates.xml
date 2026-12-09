@@ -80,17 +80,21 @@
 
                     <table class="table table-sm">
                         <thead><tr>
-                            <th>Ticket</th><th>Room</th><th>Raised By</th>
-                            <th>Officer</th><th>Status</th><th>External Team</th>
+                            <th>Ticket</th><th>Property</th><th>Room</th><th>Raised By</th>
+                            <th>Officer</th><th>Status</th><th class="text-end">Days Open</th><th>External Team</th>
                         </tr></thead>
                         <tbody>
-                            <tr t-if="not data['open_tickets']"><td colspan="6" class="text-muted">No open tickets.</td></tr>
+                            <tr t-if="not data['open_tickets']"><td colspan="8" class="text-muted">No open tickets.</td></tr>
                             <tr t-foreach="data['open_tickets']" t-as="tk">
                                 <td><t t-esc="tk.name"/></td>
+                                <td><t t-esc="tk.next_property_id.name or '-'"/></td>
                                 <td><t t-esc="tk.next_room_id.name or '-'"/></td>
                                 <td><t t-esc="dict(tk._fields['raised_by_type'].selection).get(tk.raised_by_type)"/></td>
                                 <td><t t-esc="tk.assigned_officer_id.name or '-'"/></td>
                                 <td><t t-esc="dict(tk._fields['next_state'].selection).get(tk.next_state)"/></td>
+                                <td class="text-end" t-att-style="'color:#B42318;font-weight:700;' if tk.is_late else ''">
+                                    <t t-esc="tk.days_open"/><t t-if="tk.is_late"> (late)</t>
+                                </td>
                                 <td>
                                     <span t-if="tk.requires_external_team">
                                         <t t-esc="tk.external_contractor_name or 'Requested'"/>

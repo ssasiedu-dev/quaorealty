@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Odoo's own maintenance rules let an internal user see only the
+         tickets they created, follow or are the native Technician on, and
+         only equipment they follow. NEXT assigns work through its own
+         Maintenance Officer field, so officers could not see the tickets
+         assigned to them and supervisors/managers saw almost nothing. -->
+
+    <!-- Supervisors (and Hotel Managers, who imply Supervisor) manage the
+         whole maintenance operation: give them Odoo's Equipment Manager
+         rights, which see every ticket and piece of equipment. -->
+    <record id="next_base.group_next_maintenance_supervisor" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('maintenance.group_equipment_manager'))]"/>
+    </record>
+
+    <data noupdate="1">
+        <record id="rule_next_maintenance_request_officer" model="ir.rule">
+            <field name="name">NEXT: maintenance officers see the tickets assigned to them</field>
+            <field name="model_id" ref="maintenance.model_maintenance_request"/>
+            <field name="domain_force">[('assigned_officer_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('next_base.group_next_maintenance_officer'))]"/>
+        </record>
+        <record id="rule_next_maintenance_equipment_officer" model="ir.rule">
+            <field name="name">NEXT: maintenance officers see property equipment</field>
+            <field name="model_id" ref="maintenance.model_maintenance_equipment"/>
+            <field name="domain_force">[('next_property_id', '!=', False)]</field>
+            <field name="groups" eval="[(4, ref('next_base.group_next_maintenance_officer'))]"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+    </data>
+</odoo>
