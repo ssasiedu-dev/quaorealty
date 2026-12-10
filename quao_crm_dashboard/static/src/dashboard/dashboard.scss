@@ -1,0 +1,177 @@
+.o_quao_dash {
+    height: 100%;
+    overflow: auto;
+    padding: 16px 24px 32px;
+    background-color: var(--o-view-background-color, #f6f7f9);
+
+    h2 {
+        font-size: 1.35rem;
+        margin: 0;
+    }
+    h3 {
+        font-size: 1.1rem;
+        margin: 0;
+    }
+    h4 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .o_quao_head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .o_quao_filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        label {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin: 0;
+            select, input {
+                min-width: 130px;
+            }
+        }
+    }
+
+    .o_quao_kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 10px;
+    }
+    .o_quao_header {
+        margin-bottom: 16px;
+        .o_quao_kpi {
+            border-top: 3px solid #1f6f5c;
+        }
+    }
+
+    .o_quao_kpi, .o_quao_card {
+        background: #fff;
+        border: 1px solid #e3e6ea;
+        border-radius: 8px;
+    }
+    .o_quao_kpi {
+        padding: 10px 12px;
+        .o_quao_kpi_label {
+            font-size: 0.78rem;
+            color: #495057;
+            font-weight: 600;
+        }
+        .o_quao_kpi_value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1.3;
+            font-variant-numeric: tabular-nums;
+        }
+        .o_quao_kpi_sub {
+            font-size: 0.72rem;
+            color: #6c757d;
+        }
+        &.o_quao_link {
+            cursor: pointer;
+            &:hover {
+                border-color: #1f6f5c;
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            }
+        }
+    }
+
+    .o_quao_tabs {
+        margin-bottom: 14px;
+        .nav-link {
+            font-weight: 600;
+        }
+    }
+
+    .o_quao_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 14px;
+        align-items: start;
+    }
+    .o_quao_full {
+        grid-column: 1 / -1;
+    }
+
+    .o_quao_section h4 {
+        color: #495057;
+    }
+    .o_quao_heading {
+        margin-top: 10px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .o_quao_card {
+        padding: 12px 14px;
+    }
+
+    .o_quao_table {
+        font-variant-numeric: tabular-nums;
+        th {
+            font-size: 0.75rem;
+            color: #6c757d;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .o_quao_row_label {
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        td.o_quao_link {
+            cursor: pointer;
+            color: #1f6f5c;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+        }
+    }
+
+    .o_quao_bar_row {
+        display: grid;
+        grid-template-columns: minmax(120px, 38%) 1fr 64px;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 0;
+        font-size: 0.85rem;
+        &.o_quao_link {
+            cursor: pointer;
+            &:hover .o_quao_bar_fill {
+                background: #164f42;
+            }
+            .o_quao_bar_value {
+                text-decoration: underline dotted;
+            }
+        }
+    }
+    .o_quao_bar_track {
+        height: 10px;
+        background: #eef1f3;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+    .o_quao_bar_fill {
+        height: 100%;
+        background: #1f6f5c;
+        border-radius: 5px;
+    }
+    .o_quao_bar_value {
+        text-align: end;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_quao_empty {
+        padding: 40px;
+        text-align: center;
+    }
+}

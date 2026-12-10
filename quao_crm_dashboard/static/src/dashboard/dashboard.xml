@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="quao_crm_dashboard.Kpi">
+        <div t-attf-class="o_quao_kpi {{ isClickable(k.cell) ? 'o_quao_link' : '' }}"
+             t-on-click="() => this.open(k.cell, k.label)">
+            <div class="o_quao_kpi_label" t-esc="k.label"/>
+            <div class="o_quao_kpi_value" t-esc="fmt(k.cell)"/>
+            <div class="o_quao_kpi_sub" t-esc="k.sub"/>
+        </div>
+    </t>
+
+    <t t-name="quao_crm_dashboard.Dashboard">
+        <div class="o_action o_quao_dash">
+            <div class="o_quao_head">
+                <div class="o_quao_title">
+                    <h2>QUAO Realty · CRM Management Dashboard</h2>
+                    <div class="text-muted">
+                        <span t-if="state.data" t-esc="state.data.period_label"/>
+                        <span t-if="state.loading" class="ms-2"><i class="fa fa-circle-o-notch fa-spin"/> Updating…</span>
+                    </div>
+                </div>
+                <div class="o_quao_filters" t-if="state.options">
+                    <label>Period
+                        <select class="form-select form-select-sm" t-model="state.filters.period" t-on-change="onFilterChange">
+                            <t t-foreach="state.options.periods" t-as="p" t-key="p[0]">
+                                <option t-att-value="p[0]" t-esc="p[1]"/>
+                            </t>
+                        </select>
+                    </label>
+                    <t t-if="state.filters.period === 'custom'">
+                        <label>From
+                            <input type="date" class="form-control form-control-sm" t-model="state.filters.date_from" t-on-change="onFilterChange"/>
+                        </label>
+                        <label>To
+                            <input type="date" class="form-control form-control-sm" t-model="state.filters.date_to" t-on-change="onFilterChange"/>
+                        </label>
+                    </t>
+                    <label>Associate
+                        <select class="form-select form-select-sm" t-model="state.filters.user_id" t-on-change="onFilterChange">
+                            <option value="">All associates</option>
+                            <t t-foreach="state.options.users" t-as="u" t-key="u[0]">
+                                <option t-att-value="u[0]" t-esc="u[1]"/>
+                            </t>
+                        </select>
+                    </label>
+                    <label>Development
+                        <select class="form-select form-select-sm" t-model="state.filters.project_id" t-on-change="onFilterChange">
+                            <option value="">All developments</option>
+                            <t t-foreach="state.options.projects" t-as="p" t-key="p[0]">
+                                <option t-att-value="p[0]" t-esc="p[1]"/>
+                            </t>
+                        </select>
+                    </label>
+                    <label>Source
+                        <select class="form-select form-select-sm" t-model="state.filters.source_id" t-on-change="onFilterChange">
+                            <option value="">All sources</option>
+                            <t t-foreach="state.options.sources" t-as="s" t-key="s[0]">
+                                <option t-att-value="s[0]" t-esc="s[1]"/>
+                            </t>
+                        </select>
+                    </label>
+                    <label>Status
+                        <select class="form-select form-select-sm" t-model="state.filters.status" t-on-change="onFilterChange">
+                            <t t-foreach="state.options.statuses" t-as="s" t-key="s[0]">
+                                <option t-att-value="s[0]" t-esc="s[1]"/>
+                            </t>
+                        </select>
+                    </label>
+                    <label>Priority
+                        <select class="form-select form-select-sm" t-model="state.filters.priority" t-on-change="onFilterChange">
+                            <option value="">All priorities</option>
+                            <t t-foreach="state.options.priorities" t-as="p" t-key="p[0]">
+                                <option t-att-value="p[0]" t-esc="p[1]"/>
+                            </t>
+                        </select>
+                    </label>
+                    <button class="btn btn-secondary btn-sm align-self-end" t-on-click="reset">Reset</button>
+                </div>
+            </div>
+
+            <div t-if="!state.data" class="o_quao_empty text-muted">
+                <i class="fa fa-circle-o-notch fa-spin"/> Loading dashboard…
+            </div>
+
+            <t t-if="state.data">
+                <div class="o_quao_kpis o_quao_header">
+                    <t t-foreach="state.data.header" t-as="k" t-key="k_index">
+                        <t t-call="quao_crm_dashboard.Kpi"/>
+                    </t>
+                </div>
+
+                <ul class="nav nav-tabs o_quao_tabs">
+                    <t t-foreach="state.data.tabs" t-as="tab" t-key="tab.key">
+                        <li class="nav-item">
+                            <a href="#" t-attf-class="nav-link {{ activeTab.key === tab.key ? 'active' : '' }}"
+                               t-on-click.prevent="() => this.setTab(tab.key)" t-esc="tab.label"/>
+                        </li>
+                    </t>
+                </ul>
+
+                <div class="o_quao_grid" t-if="activeTab">
+                    <t t-foreach="activeTab.blocks" t-as="block" t-key="activeTab.key + '_' + block_index">
+                        <div t-att-class="blockClass(block)">
+
+                            <div t-if="block.type === 'heading'" class="o_quao_heading">
+                                <h3 t-esc="block.title"/>
+                                <p t-if="block.note" class="text-muted mb-0" t-esc="block.note"/>
+                            </div>
+
+                            <div t-elif="block.type === 'kpis'" class="o_quao_section">
+                                <h4 t-if="block.title" t-esc="block.title"/>
+                                <div class="o_quao_kpis">
+                                    <t t-foreach="block.items" t-as="k" t-key="k_index">
+                                        <t t-call="quao_crm_dashboard.Kpi"/>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <div t-elif="block.type === 'table'" class="o_quao_card">
+                                <h4 t-esc="block.title"/>
+                                <p t-if="block.note" class="text-muted small" t-esc="block.note"/>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover o_quao_table mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th/>
+                                                <t t-foreach="block.columns" t-as="col" t-key="col_index">
+                                                    <th class="text-end" t-esc="col"/>
+                                                </t>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="block.rows" t-as="r" t-key="r_index">
+                                                <tr>
+                                                    <td class="o_quao_row_label" t-esc="r.label"/>
+                                                    <t t-foreach="r.cells" t-as="cell" t-key="cell_index">
+                                                        <td t-att-class="cellClass(cell)"
+                                                            t-on-click="() => this.open(cell, block.title + ' · ' + r.label + ' · ' + block.columns[cell_index])"
+                                                            t-esc="fmt(cell)"/>
+                                                    </t>
+                                                </tr>
+                                            </t>
+                                            <tr t-if="!block.rows.length">
+                                                <td t-att-colspan="block.columns.length + 1" class="text-muted">No data for the selected filters.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div t-elif="block.type === 'bars'" class="o_quao_card">
+                                <h4 t-esc="block.title"/>
+                                <p t-if="block.note" class="text-muted small" t-esc="block.note"/>
+                                <t t-foreach="block.items" t-as="item" t-key="item_index">
+                                    <div t-attf-class="o_quao_bar_row {{ isClickable(item.cell) ? 'o_quao_link' : '' }}"
+                                         t-on-click="() => this.open(item.cell, block.title + ' · ' + item.label)">
+                                        <div class="o_quao_bar_label" t-esc="item.label"/>
+                                        <div class="o_quao_bar_track">
+                                            <div class="o_quao_bar_fill" t-att-style="'width: ' + barWidth(block, item)"/>
+                                        </div>
+                                        <div class="o_quao_bar_value" t-esc="fmt(item.cell)"/>
+                                    </div>
+                                </t>
+                                <div t-if="!block.items.length" class="text-muted small">No data for the selected filters.</div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+                <p class="text-muted small mt-3">
+                    Click any underlined figure to open the records behind it.
+                    Response target: <t t-esc="state.data.response_target"/> working hours.
+                </p>
+            </t>
+        </div>
+    </t>
+</templates>

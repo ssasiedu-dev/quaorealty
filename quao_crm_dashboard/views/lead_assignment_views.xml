@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="quao_lead_assignment_view_list" model="ir.ui.view">
+        <field name="name">quao.lead.assignment.list</field>
+        <field name="model">quao.lead.assignment</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date"/>
+                <field name="lead_id"/>
+                <field name="from_user_id" widget="many2one_avatar_user"/>
+                <field name="to_user_id" widget="many2one_avatar_user"/>
+                <field name="method"/>
+                <field name="reason_id"/>
+                <field name="note" optional="hide"/>
+                <field name="assigned_by_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="project_id" optional="show"/>
+                <field name="source_id" optional="hide"/>
+                <field name="is_first_allocation" optional="hide"/>
+                <field name="is_reassignment" optional="hide"/>
+                <field name="is_unassignment" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="quao_lead_assignment_view_search" model="ir.ui.view">
+        <field name="name">quao.lead.assignment.search</field>
+        <field name="model">quao.lead.assignment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lead_id"/>
+                <field name="to_user_id"/>
+                <field name="from_user_id"/>
+                <field name="project_id"/>
+                <filter name="first" string="First allocations" domain="[('is_first_allocation', '=', True)]"/>
+                <filter name="reassign" string="Reassignments" domain="[('is_reassignment', '=', True)]"/>
+                <filter name="pool" string="Returned to pool" domain="[('is_unassignment', '=', True)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_to" string="Allocated to" context="{'group_by': 'to_user_id'}"/>
+                <filter name="group_reason" string="Reason" context="{'group_by': 'reason_id'}"/>
+                <filter name="group_method" string="Method" context="{'group_by': 'method'}"/>
+                <filter name="group_project" string="Development" context="{'group_by': 'project_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="quao_lead_assignment_view_pivot" model="ir.ui.view">
+        <field name="name">quao.lead.assignment.pivot</field>
+        <field name="model">quao.lead.assignment</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="to_user_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_quao_lead_assignment" model="ir.actions.act_window">
+        <field name="name">Allocation Log</field>
+        <field name="res_model">quao.lead.assignment</field>
+        <field name="view_mode">list,pivot</field>
+    </record>
+</odoo>

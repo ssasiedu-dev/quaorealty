@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="quao_lead_interaction_view_list" model="ir.ui.view">
+        <field name="name">quao.lead.interaction.list</field>
+        <field name="model">quao.lead.interaction</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="lead_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="channel"/>
+                <field name="outcome"/>
+                <field name="is_contact"/>
+                <field name="origin" optional="show"/>
+                <field name="project_id" optional="show"/>
+                <field name="note" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="quao_lead_interaction_view_form" model="ir.ui.view">
+        <field name="name">quao.lead.interaction.form</field>
+        <field name="model">quao.lead.interaction</field>
+        <field name="arch" type="xml">
+            <form string="Interaction">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="lead_id"/>
+                            <field name="user_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="channel"/>
+                            <field name="outcome"/>
+                            <field name="is_contact"/>
+                            <field name="origin" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="What was discussed / next step"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Compact form opened from the lead's "Log Interaction" button -->
+    <record id="quao_lead_interaction_view_form_quick" model="ir.ui.view">
+        <field name="name">quao.lead.interaction.form.quick</field>
+        <field name="model">quao.lead.interaction</field>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <form string="Log Interaction">
+                <group>
+                    <group>
+                        <field name="lead_id" readonly="1"/>
+                        <field name="channel" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="outcome" widget="radio"/>
+                        <field name="date"/>
+                        <field name="user_id"/>
+                    </group>
+                </group>
+                <field name="note" placeholder="What was discussed / next step"/>
+                <p class="text-muted small">
+                    Only "Reached", "Client replied" and "Held / completed" count as meaningful contact.
+                    Other outcomes count as attempts (they still measure response speed).
+                </p>
+            </form>
+        </field>
+    </record>
+
+    <record id="quao_lead_interaction_view_search" model="ir.ui.view">
+        <field name="name">quao.lead.interaction.search</field>
+        <field name="model">quao.lead.interaction</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lead_id"/>
+                <field name="user_id"/>
+                <field name="project_id"/>
+                <filter name="contact" string="Meaningful contact" domain="[('is_contact', '=', True)]"/>
+                <filter name="attempt" string="Attempts only" domain="[('is_contact', '=', False)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_user" string="Associate" context="{'group_by': 'user_id'}"/>
+                <filter name="group_channel" string="Channel" context="{'group_by': 'channel'}"/>
+                <filter name="group_outcome" string="Outcome" context="{'group_by': 'outcome'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="quao_lead_interaction_view_pivot" model="ir.ui.view">
+        <field name="name">quao.lead.interaction.pivot</field>
+        <field name="model">quao.lead.interaction</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="user_id" type="row"/>
+                <field name="channel" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_quao_lead_interaction" model="ir.actions.act_window">
+        <field name="name">Interactions</field>
+        <field name="res_model">quao.lead.interaction</field>
+        <field name="view_mode">list,pivot,form</field>
+    </record>
+</odoo>

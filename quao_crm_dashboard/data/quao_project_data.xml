@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="project_one_elm" model="quao.crm.project">
+        <field name="name">One Elm</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="project_manora_residence" model="quao.crm.project">
+        <field name="name">Manora Residence</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="project_the_autograph" model="quao.crm.project">
+        <field name="name">The Autograph</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="project_the_essence" model="quao.crm.project">
+        <field name="name">The Essence</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="project_pristine_gardens" model="quao.crm.project">
+        <field name="name">Pristine Gardens</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="project_aquaaba" model="quao.crm.project">
+        <field name="name">aQuaaba</field>
+        <field name="sequence">60</field>
+    </record>
+    <record id="project_the_sutton" model="quao.crm.project">
+        <field name="name">The Sutton</field>
+        <field name="sequence">70</field>
+    </record>
+
+    <record id="param_response_target_hours" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.response_target_hours</field>
+        <field name="value">2</field>
+    </record>
+    <record id="param_require_lost_reason" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.require_lost_reason</field>
+        <field name="value">True</field>
+    </record>
+</odoo>

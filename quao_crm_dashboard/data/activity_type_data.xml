@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="activity_type_whatsapp" model="mail.activity.type">
+            <field name="name">WhatsApp Follow-up</field>
+            <field name="icon">fa-whatsapp</field>
+            <field name="res_model">crm.lead</field>
+            <field name="sequence">12</field>
+            <field name="quao_channel">whatsapp</field>
+        </record>
+        <record id="activity_type_viewing" model="mail.activity.type">
+            <field name="name">Site Viewing</field>
+            <field name="icon">fa-building</field>
+            <field name="res_model">crm.lead</field>
+            <field name="sequence">14</field>
+            <field name="quao_channel">viewing</field>
+            <field name="quao_counts_as_contact" eval="True"/>
+        </record>
+    </data>
+</odoo>

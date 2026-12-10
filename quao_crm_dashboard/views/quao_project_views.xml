@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="quao_crm_project_view_list" model="ir.ui.view">
+        <field name="name">quao.crm.project.list</field>
+        <field name="model">quao.crm.project</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quao_crm_project" model="ir.actions.act_window">
+        <field name="name">Developments</field>
+        <field name="res_model">quao.crm.project</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="quao_reassign_reason_view_list" model="ir.ui.view">
+        <field name="name">quao.reassign.reason.list</field>
+        <field name="model">quao.reassign.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quao_reassign_reason" model="ir.actions.act_window">
+        <field name="name">Reassignment Reasons</field>
+        <field name="res_model">quao.reassign.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

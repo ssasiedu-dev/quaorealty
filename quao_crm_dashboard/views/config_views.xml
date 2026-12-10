@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Funnel milestone on CRM stages -->
+    <record id="crm_stage_tree_quao" model="ir.ui.view">
+        <field name="name">crm.stage.list.quao</field>
+        <field name="model">crm.stage</field>
+        <field name="inherit_id" ref="crm.crm_stage_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_won']" position="after">
+                <field name="quao_milestone"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_stage_form_quao" model="ir.ui.view">
+        <field name="name">crm.stage.form.quao</field>
+        <field name="model">crm.stage</field>
+        <field name="inherit_id" ref="crm.crm_stage_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_won']" position="after">
+                <field name="quao_milestone"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="quao_stage_milestone_view_list" model="ir.ui.view">
+        <field name="name">crm.stage.list.quao.milestones</field>
+        <field name="model">crm.stage</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="quao_milestone"/>
+                <field name="is_won"/>
+                <field name="rotting_threshold_days" string="Stuck after (days)"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quao_stage_milestones" model="ir.actions.act_window">
+        <field name="name">Stages &amp; Milestones</field>
+        <field name="res_model">crm.stage</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="quao_stage_milestone_view_list"/>
+        <field name="help" type="html">
+            <p>Map each pipeline stage to the funnel milestone it represents, and set after how
+            many days in that stage an opportunity is reported as stuck.</p>
+        </field>
+    </record>
+
+    <!-- Interaction channel on activity types -->
+    <record id="quao_activity_type_channel_view_list" model="ir.ui.view">
+        <field name="name">mail.activity.type.list.quao.channel</field>
+        <field name="model">mail.activity.type</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="sequence" widget="handle"/>
+                <field name="name" readonly="1"/>
+                <field name="res_model" readonly="1" optional="show"/>
+                <field name="quao_channel"/>
+                <field name="quao_counts_as_contact"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quao_activity_channels" model="ir.actions.act_window">
+        <field name="name">Activity Channels</field>
+        <field name="res_model">mail.activity.type</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="quao_activity_type_channel_view_list"/>
+        <field name="domain">['|', ('res_model', '=', False), ('res_model', '=', 'crm.lead')]</field>
+    </record>
+</odoo>

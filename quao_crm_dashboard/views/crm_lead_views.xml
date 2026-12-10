@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_view_form_quao" model="ir.ui.view">
+        <field name="name">crm.lead.form.quao.dashboard</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <button name="action_quao_log_interaction" type="object" string="Log Interaction"
+                        icon="fa-phone" invisible="not id"/>
+                <button name="action_quao_reassign" type="object" string="Reassign"
+                        groups="sales_team.group_sale_manager" invisible="not id"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Qualification &amp; Tracking" name="quao_tracking">
+                    <group>
+                        <group string="Enquiry">
+                            <field name="quao_project_id" options="{'no_create': True}"/>
+                            <field name="quao_enquiry_date"/>
+                            <field name="quao_original_source_id" readonly="quao_original_source_id"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group string="Qualification">
+                            <field name="quao_budget_range"/>
+                            <field name="quao_property_type"/>
+                            <field name="quao_timeline"/>
+                            <field name="quao_decision_maker"/>
+                            <field name="quao_decision_maker_name" invisible="not quao_decision_maker"/>
+                            <field name="quao_not_suitable"/>
+                            <field name="quao_qualification_score" string="Facts known (of 5)"/>
+                            <field name="quao_is_qualified"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Allocation &amp; response">
+                            <field name="quao_allocation_date"/>
+                            <field name="quao_first_user_id"/>
+                            <field name="quao_first_attempt_date"/>
+                            <field name="quao_first_contact_date"/>
+                            <field name="quao_response_hours" widget="float_time"/>
+                            <field name="quao_responded_in_target"/>
+                            <field name="quao_responded_same_day"/>
+                            <field name="quao_last_meaningful_date"/>
+                        </group>
+                        <group string="Funnel milestones">
+                            <field name="quao_date_qualified"/>
+                            <field name="quao_date_opportunity"/>
+                            <field name="quao_date_viewing"/>
+                            <field name="quao_date_proposal"/>
+                            <field name="quao_date_reserved"/>
+                            <field name="quao_date_won"/>
+                            <field name="quao_date_lost"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Follow-up status">
+                            <field name="quao_age_bucket"/>
+                            <field name="quao_inactivity_bucket"/>
+                            <field name="quao_overdue_count"/>
+                            <field name="quao_needs_intervention"/>
+                        </group>
+                        <group string="Management">
+                            <field name="quao_intervention_flag" groups="sales_team.group_sale_manager"/>
+                            <field name="quao_intervention_note" groups="sales_team.group_sale_manager"/>
+                        </group>
+                    </group>
+                    <separator string="Interactions"/>
+                    <field name="quao_interaction_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="channel"/>
+                            <field name="outcome"/>
+                            <field name="is_contact"/>
+                            <field name="origin" optional="hide"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    <separator string="Allocation history"/>
+                    <field name="quao_assignment_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="from_user_id" widget="many2one_avatar_user"/>
+                            <field name="to_user_id" widget="many2one_avatar_user"/>
+                            <field name="method"/>
+                            <field name="reason_id"/>
+                            <field name="note"/>
+                            <field name="assigned_by_id" widget="many2one_avatar_user"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_case_tree_view_oppor_quao" model="ir.ui.view">
+        <field name="name">crm.lead.list.opportunity.quao</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="quao_project_id" optional="show"/>
+                <field name="quao_original_source_id" optional="hide"/>
+                <field name="quao_age_bucket" optional="hide"/>
+                <field name="quao_last_meaningful_date" optional="hide"/>
+                <field name="quao_needs_intervention" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_case_tree_view_leads_quao" model="ir.ui.view">
+        <field name="name">crm.lead.list.lead.quao</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="quao_project_id" optional="show"/>
+                <field name="quao_original_source_id" optional="hide"/>
+                <field name="quao_age_bucket" optional="hide"/>
+                <field name="quao_first_attempt_date" optional="hide"/>
+                <field name="quao_needs_intervention" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_case_opportunities_filter_quao" model="ir.ui.view">
+        <field name="name">crm.lead.search.opportunity.quao</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="quao_project_id"/>
+                <field name="quao_original_source_id"/>
+                <separator/>
+                <filter name="quao_filter_intervention" string="Needs management intervention"
+                        domain="[('quao_needs_intervention', '=', True)]"/>
+                <filter name="quao_no_contact" string="Not yet contacted"
+                        domain="[('quao_first_contact_date', '=', False)]"/>
+                <filter name="quao_qualified" string="Meets qualification criteria"
+                        domain="[('quao_is_qualified', '=', True)]"/>
+                <filter name="quao_group_project" string="Development" context="{'group_by': 'quao_project_id'}"/>
+                <filter name="quao_group_source" string="Original Source" context="{'group_by': 'quao_original_source_id'}"/>
+                <filter name="quao_group_age" string="Lead Age" context="{'group_by': 'quao_age_bucket'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crm_case_leads_filter_quao" model="ir.ui.view">
+        <field name="name">crm.lead.search.lead.quao</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.view_crm_case_leads_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="quao_project_id"/>
+                <field name="quao_original_source_id"/>
+                <separator/>
+                <filter name="quao_filter_intervention" string="Needs management intervention"
+                        domain="[('quao_needs_intervention', '=', True)]"/>
+                <filter name="quao_no_attempt" string="Awaiting first contact"
+                        domain="[('quao_first_attempt_date', '=', False)]"/>
+                <filter name="quao_group_project" string="Development" context="{'group_by': 'quao_project_id'}"/>
+                <filter name="quao_group_source" string="Original Source" context="{'group_by': 'quao_original_source_id'}"/>
+                <filter name="quao_group_age" string="Lead Age" context="{'group_by': 'quao_age_bucket'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

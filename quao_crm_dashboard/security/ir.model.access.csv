@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_quao_crm_project_user,quao.crm.project user,model_quao_crm_project,base.group_user,1,0,0,0
+access_quao_crm_project_manager,quao.crm.project manager,model_quao_crm_project,sales_team.group_sale_manager,1,1,1,1
+access_quao_reassign_reason_user,quao.reassign.reason user,model_quao_reassign_reason,base.group_user,1,0,0,0
+access_quao_reassign_reason_manager,quao.reassign.reason manager,model_quao_reassign_reason,sales_team.group_sale_manager,1,1,1,1
+access_quao_lead_assignment_salesman,quao.lead.assignment salesman,model_quao_lead_assignment,sales_team.group_sale_salesman,1,0,0,0
+access_quao_lead_assignment_manager,quao.lead.assignment manager,model_quao_lead_assignment,sales_team.group_sale_manager,1,1,1,1
+access_quao_lead_interaction_salesman,quao.lead.interaction salesman,model_quao_lead_interaction,sales_team.group_sale_salesman,1,1,1,0
+access_quao_lead_interaction_manager,quao.lead.interaction manager,model_quao_lead_interaction,sales_team.group_sale_manager,1,1,1,1
+access_quao_lead_reassign_manager,quao.lead.reassign manager,model_quao_lead_reassign,sales_team.group_sale_manager,1,1,1,1

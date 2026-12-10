@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="reassign_no_response" model="quao.reassign.reason">
+        <field name="name">No timely response / follow-up by associate</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="reassign_unavailable" model="quao.reassign.reason">
+        <field name="name">Associate unavailable (leave, exit)</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="reassign_workload" model="quao.reassign.reason">
+        <field name="name">Workload balancing</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="reassign_specialist" model="quao.reassign.reason">
+        <field name="name">Project / product specialist needed</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="reassign_client_request" model="quao.reassign.reason">
+        <field name="name">Client requested a different associate</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="reassign_new_approach" model="quao.reassign.reason">
+        <field name="name">Prospect needs a different approach</field>
+        <field name="sequence">60</field>
+    </record>
+    <record id="reassign_pool" model="quao.reassign.reason">
+        <field name="name">Returned to pool for redistribution</field>
+        <field name="sequence">70</field>
+    </record>
+    <record id="reassign_other" model="quao.reassign.reason">
+        <field name="name">Other</field>
+        <field name="sequence">90</field>
+    </record>
+</odoo>
