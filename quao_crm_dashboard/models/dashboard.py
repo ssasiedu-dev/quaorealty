@@ -50,10 +50,6 @@ def cnt(recs, model=LEAD):
     return {'v': len(ids), 'f': 'int', 'd': [['id', 'in', ids]], 'm': model}
 
 
-def money(recs, field='expected_revenue'):
-    return {'v': round(sum(recs.mapped(field)), 2), 'f': 'money', 'd': [['id', 'in', recs.ids]], 'm': LEAD}
-
-
 def pct(num, den):
     return {'v': round(100.0 * num / den, 1) if den else 0.0, 'f': 'pct'}
 
@@ -158,11 +154,41 @@ class QuaoCrmDashboard(models.AbstractModel):
         return True
 
     # ======================================================================
+    # Reporting currency
+    # ======================================================================
+    @api.model
+    def _report_currency(self):
+        """Currency the dashboard reports money in (system parameter
+        quao_crm_dashboard.currency, default USD)."""
+        code = self.env['ir.config_parameter'].sudo().get_param('quao_crm_dashboard.currency', 'USD')
+        currency = self.env['res.currency'].with_context(active_test=False).search([('name', '=', code)], limit=1)
+        return currency or self.env.company.currency_id
+
+    @api.model
+    def _convert_amounts(self):
+        """False (default): Expected Revenue is already typed in the reporting currency
+        (QUAO prices in USD), so amounts are shown as entered.
+        True: amounts are in the company currency and are converted at today's rate."""
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'quao_crm_dashboard.convert_from_company_currency', 'False')
+        return value not in ('False', 'false', '0', '')
+
+    def _money(self, recs, field='expected_revenue'):
+        total = sum(recs.mapped(field))
+        if self.env.context.get('quao_convert') and total:
+            company = self.env.company
+            total = company.currency_id._convert(
+                total, self._report_currency(), company, fields.Date.context_today(self))
+        return {'v': round(total, 2), 'f': 'money', 'd': [['id', 'in', recs.ids]], 'm': LEAD}
+
+    # ======================================================================
     # Main entry point
     # ======================================================================
     @api.model
     def get_dashboard_data(self, filters=None):
         f = filters or {}
+        self = self.with_context(quao_convert=self._convert_amounts())
+        currency = self._report_currency()
         start, end, period_label = self._period(f)
         now = fields.Datetime.now()
         today = fields.Date.context_today(self)
@@ -221,11 +247,15 @@ class QuaoCrmDashboard(models.AbstractModel):
             kpi('Overdue follow-ups', cnt(overdue_acts, ACTIVITY), 'Activities past due'),
             kpi('Reservations', cnt(reserved_p), 'Within selected period'),
             kpi('Sales won', cnt(won_p), 'Within selected period'),
-            kpi('Sales value', money(won_p), 'Won within selected period'),
+            kpi('Sales value', self._money(won_p), 'Won within selected period'),
         ]
         return {
             'period_label': period_label,
-            'currency_id': self.env.company.currency_id.id,
+            'currency': {
+                'name': currency.name,
+                'symbol': currency.symbol or currency.name,
+                'position': currency.position or 'before',
+            },
             'response_target': self.env[LEAD]._quao_response_target(),
             'header': header,
             'tabs': [
@@ -291,7 +321,7 @@ class QuaoCrmDashboard(models.AbstractModel):
             kpi('Leads received', cnt(c['cohort']), 'Enquiry date in period'),
             kpi('Leads allocated', cnt(allocated_ids), 'By allocation date, not enquiry date'),
             kpi('Still unassigned', cnt(unassigned), 'Open leads with no salesperson'),
-            kpi('Average per associate', num(avg), '%s associate(s) received leads' % n_users),
+            kpi('Average per associate', num(avg), '{:,} associate(s) received leads'.format(n_users)),
             kpi('Highest allocation', cnt(per_user[hi[0]]) if hi else num(0), hi[0].name if hi else '-'),
             kpi('Lowest allocation', cnt(per_user[lo[0]]) if lo else num(0), lo[0].name if lo else '-'),
         ])]
@@ -355,14 +385,14 @@ class QuaoCrmDashboard(models.AbstractModel):
             kpi('Awaiting first contact', cnt(awaiting), 'Assigned, no attempt recorded'),
             kpi('Attempted, not yet reached', cnt(not_reached), 'No successful contact yet'),
             kpi('No next activity', cnt(no_next), 'No follow-up scheduled'),
-            kpi('Leads with overdue activities', cnt(overdue_leads), '%s activities past due' % len(overdue_acts)),
+            kpi('Leads with overdue activities', cnt(overdue_leads), '{:,} activities past due'.format(len(overdue_acts))),
             kpi('No meaningful interaction', cnt(stale), 'In the last %s days' % STALE_DAYS),
         ], 'Right now (open leads)'), kpis([
             kpi('Average first response', num(avg_hours, 'hours'), 'Working hours, allocation to first attempt'),
             kpi('Contacted within %g hrs' % target, pct(len(in_target), len(alloc_cohort)),
-                '%s of %s leads allocated in period' % (len(in_target), len(alloc_cohort))),
+                '{:,} of {:,} leads allocated in period'.format(len(in_target), len(alloc_cohort))),
             kpi('Contacted same working day', pct(len(same_day), len(alloc_cohort)),
-                '%s of %s leads' % (len(same_day), len(alloc_cohort))),
+                '{:,} of {:,} leads'.format(len(same_day), len(alloc_cohort))),
             kpi('Leads allocated in period', cnt(alloc_cohort), 'First allocation date'),
         ], 'Response speed (leads first allocated in the period)')]
 
@@ -491,7 +521,7 @@ class QuaoCrmDashboard(models.AbstractModel):
             ('Decision-maker identified', cnt(q.filtered('quao_decision_maker'))),
             ('Meets all qualification criteria', cnt(q.filtered('quao_is_qualified'))),
             ('Not suitable', cnt(q.filtered('quao_not_suitable'))),
-        ], 'Out of %s leads received.' % len(q)))
+        ], 'Out of {:,} leads received.'.format(len(q))))
 
         # Pipeline (section G) - current snapshot
         opps = c['open_leads'].filtered(lambda l: l.type == 'opportunity')
@@ -502,8 +532,8 @@ class QuaoCrmDashboard(models.AbstractModel):
         stuck = opps.filtered('is_rotting')
         blocks.append(kpis([
             kpi('Active opportunities', cnt(opps), 'Open, right now'),
-            kpi('Potential sales value', money(opps), 'Expected revenue'),
-            kpi('Weighted value', money(opps, 'prorated_revenue'), 'Expected revenue × probability'),
+            kpi('Potential sales value', self._money(opps), 'Expected revenue'),
+            kpi('Weighted value', self._money(opps, 'prorated_revenue'), 'Expected revenue × probability'),
             kpi('Awaiting proposal', cnt(awaiting_prop), 'Before proposal stage'),
             kpi('Under negotiation', cnt(negotiation), 'Negotiation stage'),
             kpi('Awaiting reservation', cnt(awaiting_res), 'Proposal sent / negotiating'),
@@ -512,15 +542,15 @@ class QuaoCrmDashboard(models.AbstractModel):
 
         by_stage = self._group(opps, lambda l: l.stage_id)
         blocks.append(table('Pipeline by stage', ['Opportunities', 'Potential value', 'Stuck'], [
-            row(self._label(stage), [cnt(recs), money(recs), cnt(recs.filtered('is_rotting'))])
+            row(self._label(stage), [cnt(recs), self._money(recs), cnt(recs.filtered('is_rotting'))])
             for stage, recs in sorted(by_stage.items(), key=lambda kv: (kv[0].sequence, kv[0].id))]))
         by_user = self._group(opps, lambda l: l.user_id)
         blocks.append(table('Pipeline by associate', ['Opportunities', 'Potential value', 'Weighted value'], [
-            row(self._label(user, 'Unassigned'), [cnt(recs), money(recs), money(recs, 'prorated_revenue')])
+            row(self._label(user, 'Unassigned'), [cnt(recs), self._money(recs), self._money(recs, 'prorated_revenue')])
             for user, recs in sorted(by_user.items(), key=lambda kv: -sum(kv[1].mapped('expected_revenue')))]))
         by_project = self._group(opps, lambda l: l.quao_project_id)
         blocks.append(table('Pipeline by development', ['Opportunities', 'Potential value', 'Weighted value'], [
-            row(self._label(p), [cnt(recs), money(recs), money(recs, 'prorated_revenue')])
+            row(self._label(p), [cnt(recs), self._money(recs), self._money(recs, 'prorated_revenue')])
             for p, recs in sorted(by_project.items(), key=lambda kv: -sum(kv[1].mapped('expected_revenue')))]))
         return blocks
 
@@ -534,7 +564,7 @@ class QuaoCrmDashboard(models.AbstractModel):
             won = fn['won']
             rows.append(row(self._label(key, empty_label), [
                 cnt(recs), cnt(fn['contacted']), cnt(fn['qualified']), cnt(fn['viewing']),
-                cnt(fn['reservation']), cnt(won), money(won),
+                cnt(fn['reservation']), cnt(won), self._money(won),
                 pct(len(fn['reservation']), len(recs)), pct(len(won), len(recs)),
             ]))
         return table(title, ['Leads received', 'Contacted', 'Qualified', 'Viewings', 'Reservations',

@@ -3,7 +3,11 @@
 import { Component, onWillStart, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { formatCurrency } from "@web/core/currency";
+
+// Numbers always use comma thousands separators (1,250,000).
+const NF_INT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const NF_1 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const NF_2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 const DEFAULT_FILTERS = {
     period: "month",
@@ -72,22 +76,35 @@ export class QuaoCrmDashboard extends Component {
         return block.type === "bars" ? "o_quao_half" : "o_quao_full";
     }
 
+    fmtMoney(value) {
+        const cur = (this.state.data && this.state.data.currency) || { symbol: "$", position: "before" };
+        const amount = NF_INT.format(Math.abs(value || 0));
+        const sign = value < 0 ? "-" : "";
+        return cur.position === "after" ? `${sign}${amount} ${cur.symbol}` : `${sign}${cur.symbol}${amount}`;
+    }
+
     fmt(cell) {
         if (!cell) {
             return "";
         }
         const v = cell.v;
+        if (cell.f === "text") {
+            return v === undefined || v === null ? "" : String(v);
+        }
+        if (v === "" || v === undefined || v === null || isNaN(Number(v))) {
+            return v === undefined || v === null ? "" : String(v);
+        }
         switch (cell.f) {
             case "money":
-                return formatCurrency(v || 0, this.state.data.currency_id, { digits: [16, 0] });
+                return this.fmtMoney(Number(v));
             case "pct":
-                return `${v}%`;
+                return `${NF_1.format(v)}%`;
             case "hours":
-                return `${v} h`;
-            case "text":
-                return v === undefined || v === null ? "" : String(v);
+                return `${NF_2.format(v)} h`;
+            case "int":
+                return NF_INT.format(v);
             default:
-                return v === undefined || v === null ? "" : String(v);
+                return NF_1.format(v);
         }
     }
 

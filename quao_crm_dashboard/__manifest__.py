@@ -1,6 +1,6 @@
 {
     'name': 'QUAO CRM Management Dashboard',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Sales/CRM',
     'summary': 'Lead allocation, response, conversion, source, pipeline, '
                'lost-reason, productivity and reassignment dashboard for QUAO Realty',

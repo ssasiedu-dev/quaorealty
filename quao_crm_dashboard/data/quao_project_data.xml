@@ -37,4 +37,12 @@
         <field name="key">quao_crm_dashboard.require_lost_reason</field>
         <field name="value">True</field>
     </record>
+    <record id="param_report_currency" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.currency</field>
+        <field name="value">USD</field>
+    </record>
+    <record id="param_convert_from_company_currency" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.convert_from_company_currency</field>
+        <field name="value">False</field>
+    </record>
 </odoo>

@@ -26,6 +26,12 @@ First version of the CRM management dashboard for QUAO Realty (Odoo 19).
 | Stuck in stage | Odoo 19's native stage "Days to rot" (`rotting_threshold_days`). |
 | Lost reason | Required in the Lost dialog (system parameter `quao_crm_dashboard.require_lost_reason`). |
 
+Money is reported in **USD** (system parameter `quao_crm_dashboard.currency`).
+By default Expected Revenue is assumed to be typed in USD and is shown as entered.
+If it is typed in the company currency (GHS), set
+`quao_crm_dashboard.convert_from_company_currency` to `True` to convert at today's rate.
+All figures use comma thousands separators.
+
 Conversion rates use the **cohort** of leads received in the selected period,
 followed to today. Event counts (reservations, sales won, lost) use the date the
 event happened.
