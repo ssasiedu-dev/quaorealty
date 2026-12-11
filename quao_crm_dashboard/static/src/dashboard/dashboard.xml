@@ -11,7 +11,8 @@
     </t>
 
     <t t-name="quao_crm_dashboard.Dashboard">
-        <div class="o_action o_quao_dash">
+        <div class="o_action o_quao_dash_root">
+        <div class="o_quao_dash">
             <div class="o_quao_head">
                 <div class="o_quao_title">
                     <h2>QUAO Realty · CRM Management Dashboard</h2>
@@ -172,6 +173,7 @@
                     Response target: <t t-esc="state.data.response_target"/> working hours.
                 </p>
             </t>
+        </div>
         </div>
     </t>
 </templates>

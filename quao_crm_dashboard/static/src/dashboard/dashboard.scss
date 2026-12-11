@@ -1,6 +1,13 @@
+// Odoo 19 makes the action container (.o_action) overflow: hidden, so the
+// dashboard scrolls inside its own flex child.
+.o_quao_dash_root {
+    background-color: var(--o-view-background-color, #f6f7f9);
+}
 .o_quao_dash {
-    height: 100%;
-    overflow: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     padding: 16px 24px 32px;
     background-color: var(--o-view-background-color, #f6f7f9);
 
