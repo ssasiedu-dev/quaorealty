@@ -45,4 +45,16 @@
         <field name="key">quao_crm_dashboard.convert_from_company_currency</field>
         <field name="value">False</field>
     </record>
+    <record id="param_duplicate_auto_merge" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.duplicate_auto_merge</field>
+        <field name="value">True</field>
+    </record>
+    <record id="param_duplicate_ignore" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.duplicate_ignore</field>
+        <field name="value"> </field>
+    </record>
+    <record id="param_duplicate_lookback_days" model="ir.config_parameter">
+        <field name="key">quao_crm_dashboard.duplicate_lookback_days</field>
+        <field name="value">365</field>
+    </record>
 </odoo>

@@ -8,3 +8,5 @@ access_quao_lead_assignment_manager,quao.lead.assignment manager,model_quao_lead
 access_quao_lead_interaction_salesman,quao.lead.interaction salesman,model_quao_lead_interaction,sales_team.group_sale_salesman,1,1,1,0
 access_quao_lead_interaction_manager,quao.lead.interaction manager,model_quao_lead_interaction,sales_team.group_sale_manager,1,1,1,1
 access_quao_lead_reassign_manager,quao.lead.reassign manager,model_quao_lead_reassign,sales_team.group_sale_manager,1,1,1,1
+access_quao_lead_repeat_salesman,quao.lead.repeat salesman,model_quao_lead_repeat,sales_team.group_sale_salesman,1,0,0,0
+access_quao_lead_repeat_manager,quao.lead.repeat manager,model_quao_lead_repeat,sales_team.group_sale_manager,1,1,1,1

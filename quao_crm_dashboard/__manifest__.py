@@ -1,6 +1,6 @@
 {
     'name': 'QUAO CRM Management Dashboard',
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.1.0',
     'category': 'Sales/CRM',
     'summary': 'Lead allocation, response, conversion, source, pipeline, '
                'lost-reason, productivity and reassignment dashboard for QUAO Realty',
@@ -19,6 +19,8 @@ Adds the data CRM needs for management reporting, and a dashboard on top:
 * Qualification checklist (budget, property type, timeline, decision-maker)
 * Lead ageing and inactivity buckets, missed follow-ups, management
   intervention flags (refreshed daily)
+* Repeat-enquiry handling: website / advert duplicates matched by email, phone
+  or customer go to the original owner and are merged before assignment
 * Management dashboard (CRM > Reporting > Management Dashboard) with four
   views and global filters; every figure opens the records behind it
 """,

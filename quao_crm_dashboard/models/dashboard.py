@@ -33,6 +33,7 @@ LEAD = 'crm.lead'
 INTERACTION = 'quao.lead.interaction'
 ASSIGNMENT = 'quao.lead.assignment'
 ACTIVITY = 'mail.activity'
+REPEAT = 'quao.lead.repeat'
 
 
 # ---------------------------------------------------------------------------
@@ -201,13 +202,14 @@ class QuaoCrmDashboard(models.AbstractModel):
             domain.append(('quao_original_source_id', '=', int(f['source_id'])))
         if f.get('priority'):
             domain.append(('priority', '=', f['priority']))
-        all_leads = Lead.search(domain)
+        lead_scope_filtered = bool(domain) or (f.get('status') or 'all') != 'all'
+        # Repeat enquiries still waiting to be merged are not separate enquiries.
+        all_leads = Lead.search(domain + [('quao_duplicate_of_id', '=', False)])
         status = f.get('status') or 'all'
         if status != 'all':
             all_leads = all_leads.filtered(lambda l: self._status_ok(l, status))
         uid = int(f['user_id']) if f.get('user_id') else False
         leads = all_leads.filtered(lambda l: l.user_id.id == uid) if uid else all_leads
-        lead_scope_filtered = bool(domain) or status != 'all'
 
         def in_period(dt):
             return bool(dt) and start <= dt <= end
@@ -311,6 +313,12 @@ class QuaoCrmDashboard(models.AbstractModel):
         allocated_ids = set().union(*per_user.values()) if per_user else set()
         allocated = self.env[LEAD].with_context(active_test=False).browse(sorted(allocated_ids))
         unassigned = c['all_leads'].filtered(lambda l: c['is_open'](l) and not l.user_id)
+        rdom = [('date', '>=', c['start']), ('date', '<=', c['end'])]
+        if c['scoped']:
+            rdom.append(('lead_id', 'in', c['all_leads'].ids))
+        if c['uid']:
+            rdom.append(('user_id', '=', c['uid']))
+        repeats = self.env[REPEAT].search(rdom)
         counts = {u: len(ids) for u, ids in per_user.items()}
         n_users = len(counts)
         avg = round(sum(counts.values()) / n_users, 1) if n_users else 0
@@ -324,6 +332,7 @@ class QuaoCrmDashboard(models.AbstractModel):
             kpi('Average per associate', num(avg), '{:,} associate(s) received leads'.format(n_users)),
             kpi('Highest allocation', cnt(per_user[hi[0]]) if hi else num(0), hi[0].name if hi else '-'),
             kpi('Lowest allocation', cnt(per_user[lo[0]]) if lo else num(0), lo[0].name if lo else '-'),
+            kpi('Repeat enquiries', cnt(repeats, REPEAT), 'Duplicates kept with the original owner'),
         ])]
 
         total = sum(counts.values())

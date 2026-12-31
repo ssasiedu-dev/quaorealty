@@ -18,6 +18,13 @@
               action="action_quao_lead_interaction"
               sequence="41"/>
 
+    <menuitem id="menu_quao_lead_repeat"
+              name="Repeat Enquiries"
+              parent="crm.crm_menu_report"
+              action="action_quao_lead_repeat"
+              groups="sales_team.group_sale_manager"
+              sequence="42"/>
+
     <menuitem id="menu_quao_config_root"
               name="Management Dashboard"
               parent="crm.crm_menu_config"

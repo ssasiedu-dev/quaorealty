@@ -105,4 +105,54 @@
         <field name="res_model">quao.lead.interaction</field>
         <field name="view_mode">list,pivot,form</field>
     </record>
+
+    <record id="quao_lead_repeat_view_list" model="ir.ui.view">
+        <field name="name">quao.lead.repeat.list</field>
+        <field name="model">quao.lead.repeat</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="date"/>
+                <field name="lead_id"/>
+                <field name="name"/>
+                <field name="contact_name"/>
+                <field name="phone"/>
+                <field name="email" optional="show"/>
+                <field name="source_id"/>
+                <field name="matched_on"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="project_id" optional="hide"/>
+                <field name="merged"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="quao_lead_repeat_view_search" model="ir.ui.view">
+        <field name="name">quao.lead.repeat.search</field>
+        <field name="model">quao.lead.repeat</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="lead_id"/>
+                <field name="contact_name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <filter name="pending" string="Pending merge" domain="[('merged', '=', False)]"/>
+                <filter name="merged" string="Merged" domain="[('merged', '=', True)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <filter name="group_source" string="Source" context="{'group_by': 'source_id'}"/>
+                <filter name="group_user" string="Salesperson" context="{'group_by': 'user_id'}"/>
+                <filter name="group_match" string="Matched On" context="{'group_by': 'matched_on'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_quao_lead_repeat" model="ir.actions.act_window">
+        <field name="name">Repeat Enquiries</field>
+        <field name="res_model">quao.lead.repeat</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p>Enquiries from a client who already has an open lead. They are given to the same
+            salesperson and merged into the original lead instead of being distributed again.</p>
+        </field>
+    </record>
 </odoo>
