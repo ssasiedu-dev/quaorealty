@@ -225,12 +225,21 @@ class QuaoCrmDashboard(models.AbstractModel):
         ctx['cohort'] = leads.filtered(lambda l: in_period(l.quao_enquiry_date))
         ctx['open_leads'] = leads.filtered(is_open)
         ctx['open_assigned'] = ctx['open_leads'].filtered('user_id')
+        # Leads allocated before tracking began have no logged interactions, so
+        # follow-up figures only judge leads allocated since then ("tracked").
+        track_start = self.env[LEAD]._quao_tracking_start()
+        ctx['track_start'] = track_start
+        ctx['tracked'] = ctx['open_assigned'].filtered(lambda l: l._quao_is_tracked(track_start))
+        ctx['legacy'] = ctx['open_assigned'] - ctx['tracked']
         ctx['overdue'] = self._overdue_activities(ctx['open_leads'], today)
-        ctx['idle_days'] = {
-            lead.id: (now - (lead.quao_last_meaningful_date or lead.quao_allocation_date
-                             or lead.quao_enquiry_date or lead.create_date or now)).days
-            for lead in ctx['open_leads']
-        }
+
+        def idle(lead):
+            ref = (lead.quao_last_meaningful_date or lead.quao_allocation_date
+                   or lead.quao_enquiry_date or lead.create_date or now)
+            if track_start and ref < track_start:
+                ref = track_start
+            return (now - ref).days
+        ctx['idle_days'] = {lead.id: idle(lead) for lead in ctx['open_leads']}
 
         distribution = self._tab_distribution(ctx)
         response = self._tab_response(ctx)
@@ -281,6 +290,12 @@ class QuaoCrmDashboard(models.AbstractModel):
         for act in acts:
             result[act.res_id].append(act.id)
         return result
+
+    def _fmt_date(self, dt):
+        if not dt:
+            return ''
+        tz = pytz.timezone(self.env.user.tz or 'Africa/Accra')
+        return pytz.utc.localize(dt).astimezone(tz).strftime('%d %b %Y')
 
     @staticmethod
     def _group(records, key):
@@ -370,7 +385,9 @@ class QuaoCrmDashboard(models.AbstractModel):
     def _tab_response(self, c):
         now = c['now']
         target = self.env[LEAD]._quao_response_target()
-        open_assigned = c['open_assigned']
+        open_assigned = c['tracked']
+        legacy = c['legacy']
+        since = self._fmt_date(c['track_start'])
         awaiting = open_assigned.filtered(lambda l: not l.quao_first_attempt_date)
         not_reached = open_assigned.filtered(lambda l: l.quao_first_attempt_date and not l.quao_first_contact_date)
         no_next = open_assigned.filtered(lambda l: not l.activity_ids)
@@ -384,7 +401,10 @@ class QuaoCrmDashboard(models.AbstractModel):
         base = c['all_leads']
         if c['uid']:
             base = base.filtered(lambda l: l.quao_first_user_id.id == c['uid'])
-        alloc_cohort = base.filtered(lambda l: c['in_period'](l.quao_allocation_date))
+        track_start = c['track_start']
+        alloc_cohort = base.filtered(
+            lambda l: c['in_period'](l.quao_allocation_date)
+            and (not track_start or l.quao_allocation_date >= track_start))
         responded = alloc_cohort.filtered('quao_first_attempt_date')
         in_target = alloc_cohort.filtered('quao_responded_in_target')
         same_day = alloc_cohort.filtered('quao_responded_same_day')
@@ -396,18 +416,22 @@ class QuaoCrmDashboard(models.AbstractModel):
             kpi('No next activity', cnt(no_next), 'No follow-up scheduled'),
             kpi('Leads with overdue activities', cnt(overdue_leads), '{:,} activities past due'.format(len(overdue_acts))),
             kpi('No meaningful interaction', cnt(stale), 'In the last %s days' % STALE_DAYS),
-        ], 'Right now (open leads)'), kpis([
+            kpi('Older open leads', cnt(legacy), 'Allocated before %s; not counted here' % since if since else 'None'),
+        ], ('Right now (open leads allocated since tracking began on %s)' % since) if since
+           else 'Right now (open leads)'), kpis([
             kpi('Average first response', num(avg_hours, 'hours'), 'Working hours, allocation to first attempt'),
             kpi('Contacted within %g hrs' % target, pct(len(in_target), len(alloc_cohort)),
                 '{:,} of {:,} leads allocated in period'.format(len(in_target), len(alloc_cohort))),
             kpi('Contacted same working day', pct(len(same_day), len(alloc_cohort)),
                 '{:,} of {:,} leads'.format(len(same_day), len(alloc_cohort))),
-            kpi('Leads allocated in period', cnt(alloc_cohort), 'First allocation date'),
+            kpi('Leads allocated in period', cnt(alloc_cohort),
+                ('First allocated on or after %s' % since) if since else 'First allocation date'),
         ], 'Response speed (leads first allocated in the period)')]
 
         # Per associate
         by_first = self._group(alloc_cohort, lambda l: l.quao_first_user_id)
         by_current = self._group(open_assigned, lambda l: l.user_id)
+        all_by_current = self._group(c['open_assigned'], lambda l: l.user_id)
         users = sorted(set(by_first) | set(by_current), key=lambda u: u.name or '')
         rows = []
         for user in users:
@@ -421,7 +445,7 @@ class QuaoCrmDashboard(models.AbstractModel):
                 pct(len(coh.filtered('quao_responded_same_day')), len(coh)),
                 cnt(cur.filtered(lambda l: not l.quao_first_attempt_date)),
                 cnt(cur.filtered(lambda l: not l.activity_ids)),
-                cnt(cur.filtered(lambda l: l.id in overdue_map)),
+                cnt(all_by_current.get(user, self.env[LEAD]).filtered(lambda l: l.id in overdue_map)),
             ]))
         blocks.append(table(
             'Response and follow-up by associate',
@@ -437,7 +461,7 @@ class QuaoCrmDashboard(models.AbstractModel):
         by_idle = defaultdict(list)
         for lead in open_assigned:
             by_idle[inactivity_bucket(idle[lead.id])].append(lead.id)
-        blocks.append(bars('Time since last meaningful interaction (open, assigned leads)', [
+        blocks.append(bars('Time since last meaningful interaction (open, assigned leads since tracking began)', [
             (labels[key], cnt(by_idle.get(key, []))) for key, _ in INACTIVITY_BUCKETS],
             'Counted from the last reached / replied / held interaction, or from allocation if there is none.'))
 
@@ -623,7 +647,7 @@ class QuaoCrmDashboard(models.AbstractModel):
             idom.append(('user_id', '=', c['uid']))
         inters = Inter.search(idom)
         by_user = self._group(inters, lambda i: i.user_id)
-        open_by_user = self._group(c['open_assigned'], lambda l: l.user_id)
+        open_by_user = self._group(c['tracked'], lambda l: l.user_id)
         channel_keys = ['call', 'whatsapp', 'email', 'sms', 'meeting', 'viewing']
         channel_labels = dict(CHANNELS)
         rows = []
@@ -660,10 +684,11 @@ class QuaoCrmDashboard(models.AbstractModel):
         pooled = rlogs.filtered('is_unassignment')
         idle = c['idle_days']
         overdue = c['overdue']
+        tracked_ids = set(c['tracked'].ids)
         missed = c['open_assigned'].filtered(lambda l: len(overdue.get(l.id, [])) >= 2)
         needs = c['open_assigned'].filtered(
             lambda l: l.quao_intervention_flag or len(overdue.get(l.id, [])) >= 2
-            or idle[l.id] >= INTERVENTION_IDLE_DAYS)
+            or (l.id in tracked_ids and idle[l.id] >= INTERVENTION_IDLE_DAYS))
         no_progress = c['open_leads'].filtered('is_rotting')
         blocks.append(heading('Reassignment and management intervention'))
         blocks.append(kpis([

@@ -240,6 +240,28 @@ class CrmLead(models.Model):
         except ValueError:
             return 2.0
 
+    @api.model
+    def _quao_tracking_start(self):
+        """When interaction tracking began. Leads allocated before this date have no
+        logged calls or messages, so follow-up figures do not judge them.
+        System parameter quao_crm_dashboard.tracking_start_date (YYYY-MM-DD) wins;
+        otherwise the first allocation the module logged itself (not the backfill)."""
+        param = (self.env['ir.config_parameter'].sudo().get_param(
+            'quao_crm_dashboard.tracking_start_date', '') or '').strip()
+        if param:
+            try:
+                return datetime.strptime(param[:10], '%Y-%m-%d')
+            except ValueError:
+                _logger.warning('QUAO: invalid tracking_start_date %r, using automatic date', param)
+        first = self.env['quao.lead.assignment'].sudo().search(
+            [('method', '!=', 'import')], order='date asc', limit=1)
+        return first.date if first else False
+
+    def _quao_is_tracked(self, start):
+        """True if this lead was allocated on or after the tracking start date."""
+        self.ensure_one()
+        return not start or bool(self.quao_allocation_date and self.quao_allocation_date >= start)
+
     def _quao_calendar(self):
         company = self.company_id or self.env.company
         return company.resource_calendar_id or self.env.company.resource_calendar_id
@@ -410,6 +432,7 @@ class CrmLead(models.Model):
             return
         now = fields.Datetime.now()
         today = fields.Date.context_today(self)
+        start = self._quao_tracking_start()
         overdue = Counter()
         open_leads = leads.filtered(lambda l: l.active and l.won_status == 'pending')
         if open_leads:
@@ -426,10 +449,13 @@ class CrmLead(models.Model):
                 age_days = (now - enquiry).days
                 ref = (lead.quao_last_meaningful_date or lead.quao_allocation_date
                        or lead.quao_enquiry_date or lead.create_date or now)
+                if start and ref < start:
+                    ref = start  # nothing could be logged before tracking began
                 idle_days = (now - ref).days
                 n_overdue = overdue.get(lead.id, 0)
+                tracked = lead._quao_is_tracked(start)
                 needs = bool(lead.user_id) and (
-                    lead.quao_intervention_flag or n_overdue >= 2 or idle_days >= 30)
+                    lead.quao_intervention_flag or n_overdue >= 2 or (tracked and idle_days >= 30))
                 key = (age_bucket(age_days), inactivity_bucket(idle_days), n_overdue, needs)
             else:
                 key = (False, False, 0, False)
