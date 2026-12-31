@@ -9,3 +9,4 @@ from . import account_payment
 from . import account_move
 from . import res_partner
 from . import property_monthly_report
+from . import res_partner_document

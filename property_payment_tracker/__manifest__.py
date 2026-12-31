@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Property Payment Tracker',
-    'version': '19.0.1.1.2',
+    'version': '19.0.1.2.0',
     'category': 'Accounting/Accounting',
     'summary': 'Flexible property payment plans, receipts, customer statements, '
                'default tracking, reminders and director reports.',
@@ -23,6 +23,8 @@ who is upcoming, who is partially paid and who is in default.
 * Automatic payment reminders and overdue notices by email
 * Monthly director report: defaulters and next month's expected cash
 * Customer card figures: selling price, paid to date, outstanding, default
+* Property documents on each customer (Reservation Form, Offer Letter, SPA,
+  Sublease) with upload/download and a completion bar (25% each)
 * Collections dashboard and customer portal
 """,
     'author': 'Property Payment Tracker',

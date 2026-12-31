@@ -105,6 +105,120 @@
                     </field>
                 </page>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Property Documents" name="ppt_documents"
+                      invisible="not customer_rank and not ppt_plan_count and not ppt_property_count and not ppt_doc_count"
+                      groups="property_payment_tracker.group_property_user">
+                    <field name="customer_rank" invisible="1"/>
+                    <div class="o_ppt_docs">
+                        <div class="o_ppt_docs_head">
+                            <span class="fw-bold">Documents completed</span>
+                            <field name="ppt_doc_progress" widget="progressbar" nolabel="1" class="o_ppt_docs_bar"/>
+                            <span class="text-nowrap"><field name="ppt_doc_count" class="d-inline-block"/> of 4</span>
+                            <field name="ppt_doc_status" widget="badge" nolabel="1"
+                                   decoration-success="ppt_doc_status == 'complete'"
+                                   decoration-warning="ppt_doc_status == 'incomplete'"
+                                   decoration-muted="ppt_doc_status == 'none'"/>
+                        </div>
+                        <div class="text-muted small mb-2" invisible="not ppt_doc_missing">
+                            Missing: <field name="ppt_doc_missing" class="d-inline-block"/>
+                        </div>
+                        <div class="o_ppt_doc_row">
+                            <div class="o_ppt_doc_icon">
+                                <i class="fa fa-check-circle text-success" title="Uploaded" invisible="not ppt_doc_reservation"/>
+                                <i class="fa fa-circle-o text-muted" title="Missing" invisible="ppt_doc_reservation"/>
+                            </div>
+                            <div class="o_ppt_doc_title">
+                                <div class="fw-bold">Reservation Form</div>
+                                <div class="text-muted small" invisible="ppt_doc_reservation">Not uploaded yet</div>
+                                <div class="text-muted small" invisible="not ppt_doc_reservation">
+                                    Uploaded <field name="ppt_doc_reservation_date" readonly="1" class="d-inline-block"/>
+                                    by <field name="ppt_doc_reservation_user_id" readonly="1" class="d-inline-block" options="{'no_open': True}"/>
+                                </div>
+                            </div>
+                            <div class="o_ppt_doc_file">
+                                <field name="ppt_doc_reservation" filename="ppt_doc_reservation_name" nolabel="1"/>
+                                <field name="ppt_doc_reservation_name" invisible="1"/>
+                            </div>
+                        </div>
+                        <div class="o_ppt_doc_row">
+                            <div class="o_ppt_doc_icon">
+                                <i class="fa fa-check-circle text-success" title="Uploaded" invisible="not ppt_doc_offer"/>
+                                <i class="fa fa-circle-o text-muted" title="Missing" invisible="ppt_doc_offer"/>
+                            </div>
+                            <div class="o_ppt_doc_title">
+                                <div class="fw-bold">Offer Letter</div>
+                                <div class="text-muted small" invisible="ppt_doc_offer">Not uploaded yet</div>
+                                <div class="text-muted small" invisible="not ppt_doc_offer">
+                                    Uploaded <field name="ppt_doc_offer_date" readonly="1" class="d-inline-block"/>
+                                    by <field name="ppt_doc_offer_user_id" readonly="1" class="d-inline-block" options="{'no_open': True}"/>
+                                </div>
+                            </div>
+                            <div class="o_ppt_doc_file">
+                                <field name="ppt_doc_offer" filename="ppt_doc_offer_name" nolabel="1"/>
+                                <field name="ppt_doc_offer_name" invisible="1"/>
+                            </div>
+                        </div>
+                        <div class="o_ppt_doc_row">
+                            <div class="o_ppt_doc_icon">
+                                <i class="fa fa-check-circle text-success" title="Uploaded" invisible="not ppt_doc_spa"/>
+                                <i class="fa fa-circle-o text-muted" title="Missing" invisible="ppt_doc_spa"/>
+                            </div>
+                            <div class="o_ppt_doc_title">
+                                <div class="fw-bold">Sales &amp; Purchase Agreement (SPA)</div>
+                                <div class="text-muted small" invisible="ppt_doc_spa">Not uploaded yet</div>
+                                <div class="text-muted small" invisible="not ppt_doc_spa">
+                                    Uploaded <field name="ppt_doc_spa_date" readonly="1" class="d-inline-block"/>
+                                    by <field name="ppt_doc_spa_user_id" readonly="1" class="d-inline-block" options="{'no_open': True}"/>
+                                </div>
+                            </div>
+                            <div class="o_ppt_doc_file">
+                                <field name="ppt_doc_spa" filename="ppt_doc_spa_name" nolabel="1"/>
+                                <field name="ppt_doc_spa_name" invisible="1"/>
+                            </div>
+                        </div>
+                        <div class="o_ppt_doc_row">
+                            <div class="o_ppt_doc_icon">
+                                <i class="fa fa-check-circle text-success" title="Uploaded" invisible="not ppt_doc_sublease"/>
+                                <i class="fa fa-circle-o text-muted" title="Missing" invisible="ppt_doc_sublease"/>
+                            </div>
+                            <div class="o_ppt_doc_title">
+                                <div class="fw-bold">Sublease</div>
+                                <div class="text-muted small" invisible="ppt_doc_sublease">Not uploaded yet</div>
+                                <div class="text-muted small" invisible="not ppt_doc_sublease">
+                                    Uploaded <field name="ppt_doc_sublease_date" readonly="1" class="d-inline-block"/>
+                                    by <field name="ppt_doc_sublease_user_id" readonly="1" class="d-inline-block" options="{'no_open': True}"/>
+                                </div>
+                            </div>
+                            <div class="o_ppt_doc_file">
+                                <field name="ppt_doc_sublease" filename="ppt_doc_sublease_name" nolabel="1"/>
+                                <field name="ppt_doc_sublease_name" invisible="1"/>
+                            </div>
+                        </div>
+                        <p class="text-muted small mt-2 mb-0">
+                            Each document counts 25%. Use "Upload your file" to attach a document, the
+                            download icon to save it, the pencil to replace it and the bin to remove it.
+                        </p>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_ppt_docs" model="ir.ui.view">
+        <field name="name">res.partner.search.property.documents</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="ppt_docs_incomplete" string="Property documents incomplete"
+                        domain="[('ppt_doc_status', 'in', ('none', 'incomplete'))]"
+                        groups="property_payment_tracker.group_property_user"/>
+                <filter name="ppt_docs_complete" string="Property documents complete"
+                        domain="[('ppt_doc_status', '=', 'complete')]"
+                        groups="property_payment_tracker.group_property_user"/>
+            </xpath>
         </field>
     </record>
 
@@ -124,6 +238,7 @@
                 <field name="ppt_outstanding"/>
                 <field name="ppt_default_amount" decoration-danger="ppt_default_amount &gt; 0"/>
                 <field name="ppt_next_due_date"/>
+                <field name="ppt_doc_progress" widget="progressbar" string="Documents" optional="show"/>
                 <field name="ppt_payment_status" widget="badge"
                        decoration-success="ppt_payment_status == 'paid'"
                        decoration-warning="ppt_payment_status == 'partially_paid'"

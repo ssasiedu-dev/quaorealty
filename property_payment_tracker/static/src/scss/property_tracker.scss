@@ -222,3 +222,32 @@ $ppt-default: #b42318;
     }
     .o_ppt_recent_amount { font-size: 1.15rem; font-weight: 800; color: $ppt-paid; }
 }
+
+// Property documents tab on the customer form
+.o_ppt_docs {
+    max-width: 980px;
+    .o_ppt_docs_head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+        .o_ppt_docs_bar {
+            flex: 1 1 auto;
+            max-width: 420px;
+        }
+    }
+    .o_ppt_doc_row {
+        display: grid;
+        grid-template-columns: 28px minmax(220px, 1fr) minmax(220px, 1.2fr);
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        background: rgba($ppt-primary, .03);
+        .o_ppt_doc_icon .fa {
+            font-size: 1.3rem;
+        }
+    }
+}
